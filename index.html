@@ -23,6 +23,10 @@ button:disabled{background:#8a9299;cursor:not-allowed}
 button:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
 #stage{flex:1;position:relative;touch-action:none}
 #stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#journal{flex:1 1 100%;font-size:13px}
+#journal summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+#journal button{min-height:36px;font-size:14px;margin:4px 0}
+#log{max-height:30vh;overflow:auto;background:light-dark(#fff,#1b2026);border:1px solid #8a929955;border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;margin:4px 0 0;user-select:text;-webkit-user-select:text}
 #hint{position:absolute;left:12px;bottom:10px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:calc(100% - 24px)}
 </style>
 </head>
@@ -31,12 +35,37 @@ button:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
   <h1>Labo virtuel : dosage acide-base</h1>
   <span id="info">Pince (Vision Pro) ou gâchette (Quest) sur un bouton ou sur le robinet. Maintenir pour verser.</span>
   <button id="xr" disabled>Vérification WebXR…</button>
+  <details id="journal"><summary>Journal (<span id="nlog">0</span>)</summary>
+    <button id="copier" type="button">Copier le journal</button>
+    <pre id="log"></pre>
+  </details>
 </header>
 <script>
 {
   const b = document.getElementById('xr'), info = document.getElementById('info');
-  const dire = t => { info.textContent = t; };
-  window.addEventListener('error', e => dire('Erreur : ' + (e.message || 'script non chargé')), true);
+  const pre = document.getElementById('log'), nlog = document.getElementById('nlog');
+  window.journal = [];
+  window.onJournal = null;
+  window.log = (type, msg) => {
+    const t = new Date().toTimeString().slice(0, 8);
+    const l = t + ' [' + type + '] ' + String(msg);
+    journal.push(l); if (journal.length > 200) journal.shift();
+    pre.textContent = journal.join('\n'); nlog.textContent = journal.length;
+    if (window.onJournal) try { onJournal(); } catch (_) {}
+  };
+  const dire = t => { info.textContent = t; log('info', t); };
+  for (const k of ['error', 'warn']) {
+    const orig = console[k].bind(console);
+    console[k] = (...a) => { orig(...a); log(k, a.map(x => x && x.message ? x.message : x).join(' ')); };
+  }
+  window.addEventListener('error', e => log('ERREUR', (e.message || 'ressource non chargée : ' + (e.target && (e.target.src || e.target.href))) + (e.lineno ? ' (ligne ' + e.lineno + ')' : '')), true);
+  window.addEventListener('unhandledrejection', e => log('ERREUR', 'promesse rejetée : ' + (e.reason && e.reason.message || e.reason)));
+  document.getElementById('copier').addEventListener('click', async () => {
+    const txt = navigator.userAgent + '\n' + journal.join('\n');
+    try { await navigator.clipboard.writeText(txt); dire('Journal copié : colle-le dans la conversation.'); }
+    catch (_) { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); dire('Copie automatique refusée : le journal est sélectionné, fais Copier.'); }
+  });
+  log('info', 'Page chargée — ' + navigator.userAgent);
   let rep = false;
   setTimeout(() => { if (!rep) { b.textContent = 'VR bloquée ici'; dire("Le navigateur ne répond pas sur WebXR dans ce cadre (" + (window.top !== window ? 'page intégrée' : 'page directe') + "). Il faut ouvrir la page hébergée directement."); } }, 3000);
   if (!navigator.xr) { rep = true; b.textContent = 'WebXR absent'; dire('navigator.xr absent (' + (window.top !== window ? 'page intégrée dans un cadre' : 'page directe') + ').'); }
@@ -184,6 +213,22 @@ bouton('+ 0,5 mL', 'demi', 0, 1, '#3a7d44');
 bouton("Changer d'acide", 'acide', 1, 1, '#7a5195');
 bouton('Recommencer', 'reset', 0, 2, '#8a3b12');
 
+/* ---------- Journal visible dans le casque ---------- */
+const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 560;
+const lx = lc.getContext('2d'); const lTex = new T.CanvasTexture(lc);
+const logPanel = mesh(new T.PlaneGeometry(0.4, 0.22), new T.MeshBasicMaterial({map: lTex}), 0.45, 1.36, -0.64);
+logPanel.rotation.y = -0.4;
+function drawLog() {
+  lx.fillStyle = '#1b2026'; lx.fillRect(0, 0, 1024, 560);
+  lx.fillStyle = '#fff'; lx.font = 'bold 34px system-ui,sans-serif'; lx.fillText('Journal (' + journal.length + ')', 24, 48);
+  lx.font = '24px ui-monospace,monospace';
+  const lignes = [];
+  for (const l of journal.slice(-14)) { let s = l; while (s.length > 70) { lignes.push(s.slice(0, 70)); s = '   ' + s.slice(70); } lignes.push(s); }
+  lignes.slice(-15).forEach((l, i) => { lx.fillStyle = /ERREUR|error/.test(l) ? '#ff7b9c' : /warn/.test(l) ? '#ffd166' : '#cfe3f5'; lx.fillText(l, 24, 92 + i * 31); });
+  lTex.needsUpdate = true;
+}
+window.onJournal = drawLog; drawLog();
+
 /* ---------- État du dosage ---------- */
 let versé = 0, enVol = 0, file = 0, ouvert = false, tGoutte = 0;
 const gouttes = [];
@@ -249,17 +294,29 @@ for (let i = 0; i < 2; i++) {
 }
 async function entrerXR() {
   try {
+    log('xr', 'demande de session immersive-vr');
     const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor', 'hand-tracking']});
+    log('xr', 'session ouverte, fonctionnalités : ' + (s.enabledFeatures ? [...s.enabledFeatures].join(', ') : 'n.c.'));
     let type = 'local-floor';
     try { await s.requestReferenceSpace('local-floor'); world.position.y = 0; }
     catch (_) { type = 'local'; world.position.y = -1.35; }
+    log('xr', 'espace de référence : ' + type);
     renderer.xr.setReferenceSpaceType(type);
     await renderer.xr.setSession(s);
-    s.addEventListener('selectstart', e => { if (rayonXR(e)) debut(e.inputSource); });
+    s.addEventListener('inputsourceschange', e => {
+      for (const i of e.added) log('xr', '+ entrée ' + i.targetRayMode + ' ' + (i.handedness || '') + ' [' + (i.profiles || []).join(', ') + ']' + (i.hand ? ' main' : ''));
+    });
+    s.addEventListener('selectstart', e => {
+      const ok = rayonXR(e);
+      const hit = ok && ray.intersectObjects(cibles, false)[0];
+      log('xr', 'pincement ' + e.inputSource.targetRayMode + ' → ' + (!ok ? 'pose introuvable' : hit ? (hit.object.userData.action) : 'rien touché'));
+      if (ok) debut(e.inputSource);
+    });
     s.addEventListener('selectend', e => fin(e.inputSource));
-    s.addEventListener('end', () => { world.position.y = 0; ouvert = false; btnXR.textContent = 'Entrer dans le labo (VR)'; });
+    s.addEventListener('end', () => { log('xr', 'session terminée'); world.position.y = 0; ouvert = false; btnXR.textContent = 'Entrer dans le labo (VR)'; });
     btnXR.textContent = 'Session en cours…';
   } catch (err) {
+    log('ERREUR', 'session refusée : ' + err.name + ' — ' + err.message);
     document.getElementById('info').textContent = 'Session refusée : ' + err.message;
   }
 }
