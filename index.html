@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labo virtuel XR</title>
+<style>
+/* VOICE: clair, paillasse de TP
+   IDEA: une paillasse de chimie où l'on dose réellement
+   PICTURE: la scène 3D elle-même, plein écran
+   COLOUR/TYPE: blanc labo, bleu verrerie, rose phénolphtaléine ; Inter
+   LAYOUT: barre de titre fine + scène */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#101418);--ink:light-dark(#15191d,#e8ecef);--acc:#d81b7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px max(4vw,14px)}
+h1{font-size:20px;margin:0;line-height:1.1}
+#info{font-size:14px;opacity:.8;flex:1 1 260px}
+button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button:disabled{background:#8a9299;cursor:not-allowed}
+button:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
+#stage{flex:1;position:relative;touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:calc(100% - 24px)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Labo virtuel : dosage acide-base</h1>
+  <span id="info">Pince (Vision Pro) ou gâchette (Quest) sur un bouton ou sur le robinet. Maintenir pour verser.</span>
+  <button id="xr" disabled>Vérification WebXR…</button>
+</header>
+<script>
+{
+  const b = document.getElementById('xr'), info = document.getElementById('info');
+  const dire = t => { info.textContent = t; };
+  window.addEventListener('error', e => dire('Erreur : ' + (e.message || 'script non chargé')), true);
+  let rep = false;
+  setTimeout(() => { if (!rep) { b.textContent = 'VR bloquée ici'; dire("Le navigateur ne répond pas sur WebXR dans ce cadre (" + (window.top !== window ? 'page intégrée' : 'page directe') + "). Il faut ouvrir la page hébergée directement."); } }, 3000);
+  if (!navigator.xr) { rep = true; b.textContent = 'WebXR absent'; dire('navigator.xr absent (' + (window.top !== window ? 'page intégrée dans un cadre' : 'page directe') + ').'); }
+  else navigator.xr.isSessionSupported('immersive-vr').then(ok => {
+    rep = true; b.disabled = !ok; b.textContent = ok ? 'Entrer dans le labo (VR)' : 'VR indisponible ici';
+    if (!ok) dire('immersive-vr refusé par le navigateur dans ce cadre.');
+  }).catch(e => { rep = true; b.textContent = 'VR bloquée ici'; dire('WebXR refusé : ' + e.message); });
+}
+</script>
+<div id="stage"><div id="hint">Sur ordinateur : cliquer sur les boutons, maintenir le clic sur le robinet bleu pour verser.</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const T = THREE;
+const stage = document.getElementById('stage');
+const btnXR = document.getElementById('xr');
+
+/* ---------- Chimie ---------- */
+const Kw = 1e-14, Va = 20.0, ca = 0.100, cb = 0.100, VMAX = 25, DROP = 0.05;
+const ACIDES = [
+  {nom: 'HCl (acide fort)', pKa: -3},
+  {nom: 'CH₃COOH (pKa = 4,76)', pKa: 4.76}
+];
+let iAcide = 0;
+function pH(Vb) {
+  const Vt = Va + Vb, Ca = ca * Va / Vt, Na = cb * Vb / Vt, Ka = 10 ** -ACIDES[iAcide].pKa;
+  let lo = -15, hi = 1;
+  for (let k = 0; k < 70; k++) {
+    const m = (lo + hi) / 2, h = 10 ** m;
+    const f = h + Na - Kw / h - Ca * Ka / (Ka + h);
+    if (f > 0) hi = m; else lo = m;
+  }
+  return -(lo + hi) / 2;
+}
+const fr = (x, d) => x.toFixed(d).replace('.', ',');
+
+/* ---------- Scène ---------- */
+const renderer = new T.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.xr.enabled = true;
+stage.appendChild(renderer.domElement);
+const scene = new T.Scene();
+scene.background = new T.Color(0xe6eaee);
+const camera = new T.PerspectiveCamera(55, 1, 0.01, 50);
+camera.position.set(-0.12, 1.42, 0.2);
+camera.lookAt(-0.12, 1.12, -0.6);
+scene.add(new T.HemisphereLight(0xffffff, 0x8a8f96, 0.85));
+const sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(1, 3, 2); scene.add(sun);
+
+const world = new T.Group(); scene.add(world);
+const mat = (c, o = {}) => new T.MeshPhongMaterial(Object.assign({color: c}, o));
+function mesh(g, m, x, y, z) { const o = new T.Mesh(g, m); o.position.set(x, y, z); world.add(o); return o; }
+
+// pièce
+const floor = mesh(new T.PlaneGeometry(10, 10), mat(0xc4c9ce), 0, 0, 0); floor.rotation.x = -Math.PI / 2;
+mesh(new T.PlaneGeometry(10, 4), mat(0xf1f3f5), 0, 2, -1.6);
+// paillasse
+mesh(new T.BoxGeometry(1.5, 0.86, 0.62), mat(0x55606b), 0, 0.43, -0.55);
+mesh(new T.BoxGeometry(1.54, 0.04, 0.66), mat(0x2b3138, {shininess: 60}), 0, 0.88, -0.55);
+// agitateur magnétique
+mesh(new T.BoxGeometry(0.17, 0.045, 0.17), mat(0xeeeeee), 0, 0.922, -0.55);
+// support + pince
+mesh(new T.CylinderGeometry(0.006, 0.006, 0.95, 12), mat(0x9aa3ab, {shininess: 90}), 0.13, 1.37, -0.62);
+mesh(new T.BoxGeometry(0.17, 0.08, 0.1), mat(0x9aa3ab), 0.13, 0.92, -0.65);
+mesh(new T.BoxGeometry(0.13, 0.012, 0.012), mat(0x333333), 0.065, 1.55, -0.6);
+
+// bécher
+const R = 0.046, HB = 0.12, Y0 = 0.945, K = 0.0016; // K : m par mL
+const verre = mat(0xbfdcf5, {transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false, shininess: 120});
+mesh(new T.CylinderGeometry(R, R, HB, 40, 1, true), verre, 0, Y0 + HB / 2, -0.55);
+mesh(new T.CircleGeometry(R, 40), verre, 0, Y0 + 0.001, -0.55).rotation.x = -Math.PI / 2;
+const gLiq = new T.CylinderGeometry(R * 0.95, R * 0.95, 1, 40); gLiq.translate(0, 0.5, 0);
+const liqMat = mat(0xe3f0fb, {transparent: true, opacity: 0.75, shininess: 80});
+const liq = mesh(gLiq, liqMat, 0, Y0 + 0.002, -0.55);
+const barreau = mesh(new T.CapsuleGeometry ? new T.CapsuleGeometry(0.004, 0.025, 4, 8) : new T.BoxGeometry(0.03, 0.007, 0.007), mat(0xffffff), 0, Y0 + 0.006, -0.55);
+barreau.rotation.z = Math.PI / 2;
+
+// burette
+const BY = 1.12, BL = 0.6;
+mesh(new T.CylinderGeometry(0.009, 0.009, BL + 0.03, 20, 1, true), verre, 0, BY + BL / 2, -0.6);
+const gBur = new T.CylinderGeometry(0.0075, 0.0075, 1, 20); gBur.translate(0, 0.5, 0);
+const burLiq = mesh(gBur, mat(0xd6ecff, {transparent: true, opacity: 0.7}), 0, BY, -0.6);
+mesh(new T.CylinderGeometry(0.004, 0.0015, 0.05, 12), verre, 0, 1.075, -0.6);
+mesh(new T.CylinderGeometry(0.006, 0.006, 0.03, 12), mat(0xdddddd), 0, 1.105, -0.6).rotation.z = Math.PI / 2;
+const robinet = mesh(new T.BoxGeometry(0.07, 0.01, 0.012), mat(0x1d6fd8), 0, 1.105, -0.585);
+const hitRob = mesh(new T.SphereGeometry(0.05, 12, 8), new T.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false}), 0, 1.105, -0.59);
+hitRob.userData.action = 'robinet';
+// graduations
+for (let i = 0; i <= 25; i++) {
+  const w = i % 5 ? 0.008 : 0.016;
+  mesh(new T.BoxGeometry(w, 0.0012, 0.001), mat(0x222222), -0.009 + w / 2 - w, BY + BL - i * BL / 25, -0.591);
+}
+
+/* ---------- Panneau de mesure ---------- */
+const pc = document.createElement('canvas'); pc.width = 1024; pc.height = 768;
+const px = pc.getContext('2d');
+const pTex = new T.CanvasTexture(pc);
+const panel = mesh(new T.PlaneGeometry(0.48, 0.36), new T.MeshBasicMaterial({map: pTex}), -0.43, 1.33, -0.66);
+panel.rotation.y = 0.38;
+let points = [];
+function drawPanel() {
+  const V = versé;
+  px.fillStyle = '#fff'; px.fillRect(0, 0, 1024, 768);
+  px.fillStyle = '#15191d'; px.font = 'bold 42px system-ui,sans-serif';
+  px.fillText('Dosage acide-base', 40, 64);
+  px.font = '26px system-ui,sans-serif'; px.fillStyle = '#444';
+  px.fillText('Acide : ' + ACIDES[iAcide].nom + ' ; c = 0,100 mol·L⁻¹ ; V = 20,0 mL', 40, 110);
+  px.fillText('Titrant : soude (Na⁺, HO⁻) ; c = 0,100 mol·L⁻¹ ; indicateur : phénolphtaléine', 40, 146);
+  px.fillStyle = '#d81b7a'; px.font = 'bold 96px system-ui,sans-serif';
+  px.fillText('pH = ' + fr(pH(V), 2), 40, 270);
+  px.fillStyle = '#15191d'; px.font = '44px system-ui,sans-serif';
+  px.fillText('V versé = ' + fr(V, 2) + ' mL', 600, 262);
+  // graphe
+  const x0 = 90, x1 = 990, y0 = 730, y1 = 320, X = v => x0 + (x1 - x0) * v / VMAX, Y = p => y0 - (y0 - y1) * p / 14;
+  px.strokeStyle = '#ccd'; px.lineWidth = 1; px.font = '22px system-ui,sans-serif'; px.fillStyle = '#555';
+  for (let p = 0; p <= 14; p += 2) { px.beginPath(); px.moveTo(x0, Y(p)); px.lineTo(x1, Y(p)); px.stroke(); px.fillText(p, x0 - 40, Y(p) + 8); }
+  for (let v = 0; v <= VMAX; v += 5) { px.fillText(v, X(v) - 8, y0 + 30); }
+  px.fillText('pH', x0 - 60, y1 - 14); px.fillText('V (mL)', x1 - 70, y1 + 40 > y0 ? y0 : y0 - 10);
+  px.strokeStyle = '#15191d'; px.lineWidth = 2; px.strokeRect(x0, y1, x1 - x0, y0 - y1);
+  px.fillStyle = '#1d6fd8';
+  for (const [v, p] of points) { px.beginPath(); px.arc(X(v), Y(p), 4, 0, 7); px.fill(); }
+  pTex.needsUpdate = true;
+}
+
+/* ---------- Boutons flottants ---------- */
+const boutons = [];
+function bouton(label, action, col, row, couleur) {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 128;
+  const g = c.getContext('2d');
+  const draw = (on) => {
+    g.fillStyle = on ? '#15191d' : couleur; g.beginPath(); g.roundRect ? g.roundRect(4, 4, 376, 120, 28) : g.rect(4, 4, 376, 120); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 44px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(label, 192, 66); tex.needsUpdate = true;
+  };
+  const tex = new T.CanvasTexture(c);
+  const b = mesh(new T.PlaneGeometry(0.15, 0.05), new T.MeshBasicMaterial({map: tex, transparent: true}), -0.5 + col * 0.165, 1.08 - row * 0.065, -0.5);
+  b.rotation.set(-0.35, 0.3, 0);
+  b.userData = {action, draw, flash: 0};
+  draw(false); boutons.push(b);
+  return b;
+}
+bouton('Maintenir : verser', 'verser', 0, 0, '#1d6fd8');
+bouton('+ 1 goutte', 'goutte', 1, 0, '#3a7d44');
+bouton('+ 0,5 mL', 'demi', 0, 1, '#3a7d44');
+bouton("Changer d'acide", 'acide', 1, 1, '#7a5195');
+bouton('Recommencer', 'reset', 0, 2, '#8a3b12');
+
+/* ---------- État du dosage ---------- */
+let versé = 0, enVol = 0, file = 0, ouvert = false, tGoutte = 0;
+const gouttes = [];
+const gG = new T.SphereGeometry(0.004, 10, 8), mG = mat(0xcfe6ff, {transparent: true, opacity: 0.8});
+function reset() {
+  versé = 0; enVol = 0; file = 0; ouvert = false;
+  for (const d of gouttes) world.remove(d); gouttes.length = 0;
+  points = [[0, pH(0)]]; majVisuel(); drawPanel();
+}
+function lancerGoutte() {
+  if (versé + enVol + DROP > VMAX + 1e-9) return false;
+  const d = new T.Mesh(gG, mG); d.position.set(0, 1.05, -0.6); d.userData.v = 0;
+  world.add(d); gouttes.push(d); enVol += DROP; return true;
+}
+function majVisuel() {
+  liq.scale.y = (Va + versé) * K;
+  burLiq.scale.y = Math.max(0.0001, (VMAX - versé - enVol) / VMAX * BL);
+  const f = 1 / (1 + 10 ** (9.1 - pH(versé)));
+  liqMat.color.setRGB(0.89 + (0.85 - 0.89) * f, 0.94 + (0.11 - 0.94) * f, 0.98 + (0.48 - 0.98) * f);
+  robinet.rotation.y = ouvert ? Math.PI / 2 : 0;
+}
+
+/* ---------- Interaction commune (souris, manettes, mains, regard + pincement) ---------- */
+const ray = new T.Raycaster();
+const cibles = [hitRob, ...boutons];
+let tenuPar = null;
+function debut(src) {
+  const hit = ray.intersectObjects(cibles, false)[0];
+  if (!hit) return;
+  const o = hit.object, a = o.userData.action;
+  if (o.userData.draw) { o.userData.draw(true); o.userData.flash = 0.18; }
+  if (a === 'robinet' || a === 'verser') { ouvert = true; tenuPar = src; }
+  else if (a === 'goutte') file += 1;
+  else if (a === 'demi') file += 10;
+  else if (a === 'acide') { iAcide = (iAcide + 1) % ACIDES.length; reset(); }
+  else if (a === 'reset') reset();
+  majVisuel();
+}
+function fin(src) { if (tenuPar === src) { ouvert = false; tenuPar = null; majVisuel(); } }
+
+// souris / tactile hors casque
+const ndc = new T.Vector2();
+renderer.domElement.addEventListener('pointerdown', e => {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera); debut('souris');
+});
+addEventListener('pointerup', () => fin('souris'));
+
+// WebXR
+const m4 = new T.Matrix4(), o3 = new T.Vector3(), d3 = new T.Vector3();
+function rayonXR(e) {
+  const pose = e.frame.getPose(e.inputSource.targetRaySpace, renderer.xr.getReferenceSpace());
+  if (!pose) return false;
+  m4.fromArray(pose.transform.matrix);
+  o3.setFromMatrixPosition(m4); d3.set(0, 0, -1).transformDirection(m4);
+  ray.set(o3, d3); return true;
+}
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i);
+  const l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0, 0, -1.5)]), new T.LineBasicMaterial({color: 0xd81b7a}));
+  c.add(l); scene.add(c);
+}
+async function entrerXR() {
+  try {
+    const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor', 'hand-tracking']});
+    let type = 'local-floor';
+    try { await s.requestReferenceSpace('local-floor'); world.position.y = 0; }
+    catch (_) { type = 'local'; world.position.y = -1.35; }
+    renderer.xr.setReferenceSpaceType(type);
+    await renderer.xr.setSession(s);
+    s.addEventListener('selectstart', e => { if (rayonXR(e)) debut(e.inputSource); });
+    s.addEventListener('selectend', e => fin(e.inputSource));
+    s.addEventListener('end', () => { world.position.y = 0; ouvert = false; btnXR.textContent = 'Entrer dans le labo (VR)'; });
+    btnXR.textContent = 'Session en cours…';
+  } catch (err) {
+    document.getElementById('info').textContent = 'Session refusée : ' + err.message;
+  }
+}
+btnXR.addEventListener('click', entrerXR);
+
+/* ---------- Boucle ---------- */
+function taille() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(taille); ro.observe(stage); taille();
+const horloge = new T.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(horloge.getDelta(), 0.05);
+  barreau.rotation.y += dt * 8;
+  if (ouvert || file > 0) {
+    tGoutte -= dt;
+    if (tGoutte <= 0) {
+      if (lancerGoutte()) { if (!ouvert && file > 0) file--; } else { file = 0; ouvert = false; }
+      tGoutte = file > 0 && !ouvert ? 0.06 : 0.12;
+    }
+  }
+  let change = false;
+  for (let i = gouttes.length - 1; i >= 0; i--) {
+    const d = gouttes[i];
+    d.userData.v += 9.8 * dt * 0.25; d.position.y -= d.userData.v * dt;
+    if (d.position.y <= Y0 + (Va + versé) * K) {
+      world.remove(d); gouttes.splice(i, 1); enVol -= DROP; versé = Math.round((versé + DROP) * 100) / 100;
+      points.push([versé, pH(versé)]); change = true;
+    }
+  }
+  for (const b of boutons) if (b.userData.flash > 0) { b.userData.flash -= dt; if (b.userData.flash <= 0) b.userData.draw(false); }
+  majVisuel();
+  if (change) drawPanel();
+  renderer.render(scene, camera);
+});
+reset();
+}
+</script>
+</body>
+</html>
