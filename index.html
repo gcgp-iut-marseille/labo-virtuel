@@ -3,80 +3,88 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Labo virtuel XR</title>
+<title>Labo virtuel</title>
 <style>
-/* VOICE: clair, paillasse de TP
-   IDEA: une paillasse de chimie où l'on dose réellement
-   PICTURE: la scène 3D elle-même, plein écran
-   COLOUR/TYPE: blanc labo, bleu verrerie, rose phénolphtaléine ; Inter
-   LAYOUT: barre de titre fine + scène */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#101418);--ink:light-dark(#15191d,#e8ecef);--acc:#d81b7a}
+/* VOICE: chaleureux, salle de TP au soleil
+   IDEA: la porte d'entrée des labos : on choisit sa paillasse
+   PICTURE: la scène 3D, avec un menu de cartes par-dessus
+   COLOUR/TYPE: crème, bois, terre cuite ; system-ui
+   LAYOUT: barre fine + scène plein écran + menu en surimpression */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#1d1813);--ink:light-dark(#2a2420,#f1e7da);--acc:#b5522b;--carte:light-dark(#fffaf3,#2a231d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px max(4vw,14px)}
-h1{font-size:20px;margin:0;line-height:1.1}
-#info{font-size:14px;opacity:.8;flex:1 1 260px}
-button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--acc);color:#fff;cursor:pointer}
-button:disabled{background:#8a9299;cursor:not-allowed}
-button:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(3vw,14px)}
+h1{font-size:19px;margin:0;line-height:1.1}
+#info{font-size:14px;opacity:.8;flex:1 1 240px}
+button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1.5px solid currentColor}
+button:disabled{background:#9a8f86;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
 #stage{flex:1;position:relative;touch-action:none}
 #stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 #journal{flex:1 1 100%;font-size:13px}
 #journal summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 #journal button{min-height:36px;font-size:14px;margin:4px 0}
-#log{max-height:30vh;overflow:auto;background:light-dark(#fff,#1b2026);border:1px solid #8a929955;border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;margin:4px 0 0;user-select:text;-webkit-user-select:text}
-#hint{position:absolute;left:12px;bottom:10px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:calc(100% - 24px)}
+#log{max-height:30vh;overflow:auto;background:var(--carte);border:1px solid #8a7a6a55;border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;margin:4px 0 0;user-select:text;-webkit-user-select:text}
+#hint{position:absolute;z-index:1;left:12px;bottom:10px;font-size:13px;background:rgba(40,30,22,.6);color:#fff;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:calc(100% - 24px)}
+#accueil{position:absolute;inset:0;z-index:2;background:rgba(246,239,228,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;overflow:auto}
+:root[data-theme=dark] #accueil{background:rgba(29,24,19,.92)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #accueil{background:rgba(29,24,19,.92)}}
+#accueil[hidden]{display:none}
+#accueil h2{font-size:clamp(26px,4vw,40px);margin:0;line-height:1.05;text-wrap:balance;text-align:center}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;width:min(100%,820px)}
+.carte{background:var(--carte);border-radius:18px;padding:0 0 18px;text-align:left;color:var(--ink);border:1px solid #8a7a6a33;box-shadow:0 8px 28px rgba(80,50,20,.12);min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.carte svg{width:100%;height:150px;display:block;background:linear-gradient(#f3e3c9,#e8cfa8)}
+.carte b{font-size:21px;padding:8px 20px 0}
+.carte span{font-size:15px;font-weight:400;opacity:.8;padding:0 20px}
+.carte.actif{outline:3px solid var(--acc)}
 </style>
 </head>
 <body>
 <header>
-  <h1>Labo virtuel : dosage acide-base</h1>
-  <span id="info">Pince (Vision Pro) ou gâchette (Quest) sur un bouton ou sur le robinet. Maintenir pour verser.</span>
+  <h1 id="titre">Labo virtuel</h1>
+  <span id="info">Pince (Vision Pro) ou gâchette (Quest) sur un objet ou un bouton.</span>
+  <button class="sec" id="labos" type="button">Labos</button>
   <button id="xr" disabled>Vérification WebXR…</button>
   <details id="journal"><summary>Journal (<span id="nlog">0</span>)</summary>
     <button id="copier" type="button">Copier le journal</button>
     <pre id="log"></pre>
   </details>
 </header>
+<div id="stage">
+  <div id="hint"></div>
+  <div id="accueil">
+    <h2>Quel labo aujourd'hui ?</h2>
+    <div class="cartes">
+      <button class="carte" data-lab="dosage" type="button">
+        <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="0" y="118" width="300" height="32" fill="#7a5a3c"/><rect x="146" y="10" width="8" height="92" fill="#dfeaf2" stroke="#7d8a96"/><rect x="138" y="84" width="24" height="5" fill="#1747a0"/><path d="M120 92h60l-4 26h-52z" fill="#f2b3cf" stroke="#7d8a96"/><rect x="200" y="96" width="56" height="22" rx="3" fill="#4a4038"/><rect x="208" y="101" width="40" height="11" fill="#a9bf9f"/></svg>
+        <b>Dosage acide-base</b><span>Burette, pH-mètre et phénolphtaléine. HCl ou acide éthanoïque par la soude.</span>
+      </button>
+      <button class="carte" data-lab="hm122" type="button">
+        <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="0" y="0" width="300" height="150" fill="#efe2cd"/><g stroke-width="7" stroke-linecap="round"><path d="M30 26h200" stroke="#b87333"/><path d="M30 46h200" stroke="#c98a4b"/><path d="M30 66h200" stroke="#9ea4a8"/><path d="M30 86h80m34 0h86" stroke="#b87333"/><path d="M110 86h34" stroke="#b87333" stroke-width="4"/><path d="M30 106h200" stroke="#8a9096"/><path d="M30 126h70q8 0 8 8t8 8h20q8 0 8-8t8-8h78" stroke="#c98a4b" fill="none"/></g><g fill="#dfeaf2" stroke="#7d8a96">
+          <rect x="250" y="14" width="7" height="120"/><rect x="262" y="14" width="7" height="120"/><rect x="274" y="14" width="7" height="120"/></g><rect x="251" y="60" width="5" height="74" fill="#5aa0d8"/><rect x="263" y="78" width="5" height="56" fill="#5aa0d8"/><rect x="275" y="96" width="5" height="38" fill="#5aa0d8"/></svg>
+        <b>Pertes de charge · HM 122</b><span>Six portions de conduite, organes, prises de pression, tableau de manomètres et indicateur électronique.</span>
+      </button>
+    </div>
+  </div>
+</div>
+<script src="journal.js?v=6"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="commun.js?v=6"></script>
+<script src="lab-dosage.js?v=6"></script>
+<script src="hm122-modele.js?v=6"></script>
+<script src="lab-hm122.js?v=6"></script>
 <script>
 {
-  const b = document.getElementById('xr'), info = document.getElementById('info');
-  const pre = document.getElementById('log'), nlog = document.getElementById('nlog');
-  window.journal = [];
-  window.onJournal = null;
-  window.log = (type, msg) => {
-    const t = new Date().toTimeString().slice(0, 8);
-    const l = t + ' [' + type + '] ' + String(msg);
-    journal.push(l); if (journal.length > 200) journal.shift();
-    pre.textContent = journal.join('\n'); nlog.textContent = journal.length;
-    if (window.onJournal) try { onJournal(); } catch (_) {}
-  };
-  const dire = t => { info.textContent = t; log('info', t); };
-  for (const k of ['error', 'warn']) {
-    const orig = console[k].bind(console);
-    console[k] = (...a) => { orig(...a); log(k, a.map(x => x && x.message ? x.message : x).join(' ')); };
-  }
-  window.addEventListener('error', e => log('ERREUR', (e.message || 'ressource non chargée : ' + (e.target && (e.target.src || e.target.href))) + (e.lineno ? ' (ligne ' + e.lineno + ')' : '')), true);
-  window.addEventListener('unhandledrejection', e => log('ERREUR', 'promesse rejetée : ' + (e.reason && e.reason.message || e.reason)));
-  document.getElementById('copier').addEventListener('click', async () => {
-    const txt = navigator.userAgent + '\n' + journal.join('\n');
-    try { await navigator.clipboard.writeText(txt); dire('Journal copié : colle-le dans la conversation.'); }
-    catch (_) { const r = document.createRange(); r.selectNodeContents(pre); getSelection().removeAllRanges(); getSelection().addRange(r); dire('Copie automatique refusée : le journal est sélectionné, fais Copier.'); }
-  });
-  log('info', 'Page chargée — ' + navigator.userAgent);
-  let rep = false;
-  setTimeout(() => { if (!rep) { b.textContent = 'VR bloquée ici'; dire("Le navigateur ne répond pas sur WebXR dans ce cadre (" + (window.top !== window ? 'page intégrée' : 'page directe') + "). Il faut ouvrir la page hébergée directement."); } }, 3000);
-  if (!navigator.xr) { rep = true; b.textContent = 'WebXR absent'; dire('navigator.xr absent (' + (window.top !== window ? 'page intégrée dans un cadre' : 'page directe') + ').'); }
-  else navigator.xr.isSessionSupported('immersive-vr').then(ok => {
-    rep = true; b.disabled = !ok; b.textContent = ok ? 'Entrer dans le labo (VR)' : 'VR indisponible ici';
-    if (!ok) dire('immersive-vr refusé par le navigateur dans ce cadre.');
-  }).catch(e => { rep = true; b.textContent = 'VR bloquée ici'; dire('WebXR refusé : ' + e.message); });
+  const acc = document.getElementById('accueil');
+  document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { LAB.charger(b.dataset.lab); acc.hidden = true; }));
+  document.getElementById('labos').addEventListener('click', () => { acc.hidden = !acc.hidden; });
+  const h = location.hash.slice(1);
+  if (LAB.labs[h]) acc.hidden = true;
+  LAB.demarrer('dosage');
 }
 </script>
-<div id="stage"><div id="hint">Sur ordinateur : cliquer sur les boutons, maintenir le clic sur le robinet bleu pour verser, molette pour zoomer sur la burette.</div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="labo.js?v=4"></script>
 </body>
 </html>
