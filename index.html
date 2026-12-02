@@ -140,7 +140,7 @@ mesh(new T.CircleGeometry(R, 40), verre, 0, Y0 + 0.001, -0.55).rotation.x = -Mat
 const gLiq = new T.CylinderGeometry(R * 0.95, R * 0.95, 1, 40); gLiq.translate(0, 0.5, 0);
 const liqMat = mat(0xe3f0fb, {transparent: true, opacity: 0.75, shininess: 80});
 const liq = mesh(gLiq, liqMat, 0, Y0 + 0.002, -0.55);
-const barreau = mesh(new T.CapsuleGeometry ? new T.CapsuleGeometry(0.004, 0.025, 4, 8) : new T.BoxGeometry(0.03, 0.007, 0.007), mat(0xffffff), 0, Y0 + 0.006, -0.55);
+const barreau = mesh(new T.CylinderGeometry(0.0035, 0.0035, 0.03, 10), mat(0xffffff), 0, Y0 + 0.006, -0.55);
 barreau.rotation.z = Math.PI / 2;
 
 // burette
