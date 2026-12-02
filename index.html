@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Labo virtuel</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: chaleureux, salle de TP au soleil
    IDEA: la porte d'entrée des labos : on choisit sa paillasse
    PICTURE: la scène 3D, avec un menu de cartes par-dessus
    COLOUR/TYPE: crème, bois, terre cuite ; system-ui
    LAYOUT: barre fine + scène plein écran + menu en surimpression */
-:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#1d1813);--ink:light-dark(#2a2420,#f1e7da);--acc:#b5522b;--carte:light-dark(#fffaf3,#2a231d)}
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#1d1813);--ink:light-dark(#2a2420,#f1e7da);--acc:#2b3440;--carte:light-dark(#fffaf3,#2a231d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(3vw,14px)}
 h1{font-size:19px;margin:0;line-height:1.1}
 #info{font-size:14px;opacity:.8;flex:1 1 240px}
-button{font:600 16px system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#fff;cursor:pointer}
 button.sec{background:transparent;color:var(--ink);border:1.5px solid currentColor}
 button:disabled{background:#9a8f86;cursor:not-allowed}
 button:focus-visible,a:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
@@ -70,21 +72,23 @@ button:focus-visible,a:focus-visible{outline:3px solid #1d6fd8;outline-offset:2p
     </div>
   </div>
 </div>
-<script src="journal.js?v=6"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="commun.js?v=6"></script>
-<script src="lab-dosage.js?v=6"></script>
-<script src="hm122-modele.js?v=6"></script>
-<script src="lab-hm122.js?v=6"></script>
-<script>
-{
-  const acc = document.getElementById('accueil');
-  document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { LAB.charger(b.dataset.lab); acc.hidden = true; }));
-  document.getElementById('labos').addEventListener('click', () => { acc.hidden = !acc.hidden; });
-  const h = location.hash.slice(1);
-  if (LAB.labs[h]) acc.hidden = true;
-  LAB.demarrer('dosage');
-}
+<script src="journal.js?v=7"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+// toutes les boîtes reçoivent des arêtes arrondies (reflets réalistes)
+class Boite extends RoundedBoxGeometry { constructor(w = 1, h = 1, d = 1) { super(w, h, d, 3, Math.min(0.006, Math.min(w, h, d) * 0.2)); } }
+window.THREE = Object.assign({}, THREE, {RoomEnvironment, RoundedBoxGeometry, BoxGeometry: Boite, BoiteNette: THREE.BoxGeometry});
+try { await Promise.race([Promise.all(['400', '500', '600'].map(p => document.fonts.load(p + ' 30px Inter'))), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
+const charge = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = s + '?v=7'; e.onload = ok; e.onerror = () => ko(new Error('chargement de ' + s)); document.body.appendChild(e); });
+for (const s of ['commun.js', 'lab-dosage.js', 'hm122-modele.js', 'lab-hm122.js']) await charge(s);
+const acc = document.getElementById('accueil');
+document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { LAB.charger(b.dataset.lab); acc.hidden = true; }));
+document.getElementById('labos').addEventListener('click', () => { acc.hidden = !acc.hidden; });
+if (LAB.labs[location.hash.slice(1)]) acc.hidden = true;
+LAB.demarrer('dosage');
 </script>
 </body>
 </html>

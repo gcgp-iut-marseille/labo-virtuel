@@ -38,13 +38,13 @@ LAB.enregistrer('dosage', {
     add(lathe([[0, 0], [RB - 0.003, 0], [RB, 0.003], [RB, HB - 0.001], [RB + 0.0013, HB + 0.0012], [RB - 0.0004, HB + 0.0022], [RI, HB], [RI, 0.0035], [0, 0.0035]]), verre, 0, Y0, Z0);
     imprime(RB + 0.0004, HB, 1.7, tex(256, 512, (g, w, h) => {
       const y = v => h - ((0.0035 + v * KB) / HB) * h;
-      g.fillStyle = '#fff'; g.font = 'bold 34px system-ui,sans-serif';
+      g.fillStyle = '#fff'; g.font = '600 34px Inter, system-ui, sans-serif';
       for (let v = 10; v <= 100; v += 10) {
         const big = v % 20 === 0; g.fillRect(70, y(v) - 2, big ? 70 : 45, 4);
         if (big && v < 100) g.fillText(String(v), 150, y(v) + 12);
       }
-      g.font = 'bold 30px system-ui,sans-serif'; g.fillText('100 mL', 80, y(100) - 18);
-      g.font = '22px system-ui,sans-serif'; g.fillText('APPROX.', 92, h - 30);
+      g.font = '600 30px Inter, system-ui, sans-serif'; g.fillText('100 mL', 80, y(100) - 18);
+      g.font = '22px Inter, system-ui, sans-serif'; g.fillText('APPROX.', 92, h - 30);
     }), 0, Y0 + HB / 2, Z0);
     const liqMat = new T.MeshPhysicalMaterial({color: 0xcfe3f5, roughness: 0.04, transparent: true, opacity: 0.5, depthWrite: false, clearcoat: 1, envMapIntensity: 1.5});
     const gLiq = new T.CylinderGeometry(RL, RL, 1, 40); gLiq.translate(0, 0.5, 0);
@@ -73,8 +73,8 @@ LAB.enregistrer('dosage', {
       const g = lcdTex.userData.c.getContext('2d');
       g.fillStyle = '#9fb59a'; g.fillRect(0, 0, 512, 256);
       g.fillStyle = '#1c241b'; g.font = 'bold 120px ui-monospace,monospace'; g.textAlign = 'right';
-      g.fillText(fr(pH(versé), 2), 400, 175); g.font = 'bold 48px system-ui,sans-serif'; g.fillText('pH', 490, 175);
-      g.font = '36px system-ui,sans-serif'; g.fillText('25,0 °C', 490, 235); g.textAlign = 'left';
+      g.fillText(fr(pH(versé), 2), 400, 175); g.font = '600 48px Inter, system-ui, sans-serif'; g.fillText('pH', 490, 175);
+      g.font = '36px Inter, system-ui, sans-serif'; g.fillText('25,0 °C', 490, 235); g.textAlign = 'left';
       lcdTex.needsUpdate = true;
     }
 
@@ -119,10 +119,10 @@ LAB.enregistrer('dosage', {
           const L = i % 10 === 0 ? 92 : i % 5 === 0 ? 64 : 36;
           g.fillRect(70, y - 2, L, 4);
           if (i % 10 === 0) {
-            g.save(); g.translate(170, y + 18); g.scale(sx, 1); g.font = 'bold 64px system-ui,sans-serif'; g.fillText(String(i / 10), 0, 0); g.restore();
+            g.save(); g.translate(170, y + 18); g.scale(sx, 1); g.font = '600 64px Inter, system-ui, sans-serif'; g.fillText(String(i / 10), 0, 0); g.restore();
           }
         }
-        g.save(); g.translate(172, 80); g.scale(sx, 1); g.font = 'bold 40px system-ui,sans-serif'; g.fillText('mL', 0, 0); g.restore();
+        g.save(); g.translate(172, 80); g.scale(sx, 1); g.font = '600 40px Inter, system-ui, sans-serif'; g.fillText('mL', 0, 0); g.restore();
       });
       t.generateMipmaps = true;
       imprime(RG, HG, ARC, t, 0, BY + BL / 2, Z0);
@@ -134,8 +134,8 @@ LAB.enregistrer('dosage', {
       add(new T.CylinderGeometry(rn + 0.003, rn + 0.003, 0.022, 24), std(capCol, 0.5), x, 0.9 + hb + 0.036 + hn + 0.008, z);
       imprime(rb + 0.0006, hb * 0.55, 1.7, tex(512, 384, (g, w, h) => {
         g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c8102e'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
-        g.fillStyle = '#15191d'; g.font = 'bold 54px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(titre, w / 2, 100);
-        g.font = '40px system-ui,sans-serif'; lignes.forEach((l, i) => g.fillText(l, w / 2, 170 + i * 56));
+        g.fillStyle = '#15191d'; g.font = '600 54px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(titre, w / 2, 100);
+        g.font = '40px Inter, system-ui, sans-serif'; lignes.forEach((l, i) => g.fillText(l, w / 2, 170 + i * 56));
       }), x, 0.9 + hb * 0.48, z);
     }
     const ambre = new T.MeshPhysicalMaterial({color: 0x7a3a08, roughness: 0.08, transparent: true, opacity: 0.82, clearcoat: 1, depthWrite: false});
@@ -151,41 +151,49 @@ LAB.enregistrer('dosage', {
     add(lathe([[0, 0], [0.04, 0], [0.043, 0.004], [0.017, 0.11], [0.015, 0.125], [0.0175, 0.131]], 40), verre, -0.14, 0.9, -0.78);
 
     /* ---------- Panneau de mesure ---------- */
-    const panG = new T.Group(); L.placer(panG, -0.43, 1.33, -0.66, 0.38); L.labG.add(panG);
-    add(new T.BoxGeometry(0.5, 0.38, 0.012), std(0x3a2f27, 0.4), 0, 0, -0.007, panG);
-    const pan = L.panneau(0.48, 0.36, 1024, 768, panG); const px = pan.userData.g;
+    const panG = new T.Group(); L.placer(panG, -0.43, 1.30, -0.68, 0.38); L.labG.add(panG);
+    // moniteur d'acquisition sur pied
+    add(new T.BoxGeometry(0.5, 0.36, 0.025), std(0x1c1f23, 0.35, 0.3), 0, 0, -0.014, panG);
+    add(new T.BoxGeometry(0.05, 0.3, 0.025), L.metal(0x9ea4aa), 0, -0.27, -0.04, panG);
+    add(new T.BoxGeometry(0.2, 0.012, 0.14), L.metal(0x9ea4aa), 0, -0.42, -0.02, panG);
+    L.ombre(-0.43, 0.9, -0.68, 0.3, 0.2);
+    const pan = L.panneau(0.48, 0.34, 1024, 726, panG); const px = pan.userData.g;
+    const F = 'Inter, system-ui, sans-serif';
     function drawPanel() {
-      const V = versé;
-      px.fillStyle = '#fffaf2'; px.fillRect(0, 0, 1024, 768);
-      px.fillStyle = '#2a2420'; px.font = 'bold 42px system-ui,sans-serif'; px.fillText('Dosage acide-base', 40, 64);
-      px.font = '26px system-ui,sans-serif'; px.fillStyle = '#5a4d42';
-      px.fillText('Acide : ' + ACIDES[iAcide].nom + ' ; c = 0,100 mol·L⁻¹ ; V = 20,0 mL', 40, 110);
-      px.fillText('Titrant : soude (Na⁺, HO⁻) ; c = 0,100 mol·L⁻¹ ; indicateur : phénolphtaléine', 40, 146);
-      px.fillStyle = '#c2185b'; px.font = 'bold 96px system-ui,sans-serif'; px.fillText('pH = ' + fr(pH(V), 2), 40, 270);
-      px.fillStyle = '#2a2420'; px.font = '44px system-ui,sans-serif'; px.fillText('V versé = ' + fr(V, 2) + ' mL', 600, 262);
-      const x0 = 90, x1 = 990, y0 = 730, y1 = 320, X = v => x0 + (x1 - x0) * v / VMAX, Y = p => y0 - (y0 - y1) * p / 14;
-      px.strokeStyle = '#e0d5c6'; px.lineWidth = 1; px.font = '22px system-ui,sans-serif'; px.fillStyle = '#6b5d50';
-      for (let p = 0; p <= 14; p += 2) { px.beginPath(); px.moveTo(x0, Y(p)); px.lineTo(x1, Y(p)); px.stroke(); px.fillText(p, x0 - 40, Y(p) + 8); }
-      for (let v = 0; v <= VMAX; v += 5) px.fillText(v, X(v) - 8, y0 + 30);
-      px.fillText('pH', x0 - 60, y1 - 14); px.fillText('V (mL)', x1 - 70, y0 - 10);
-      px.strokeStyle = '#2a2420'; px.lineWidth = 2; px.strokeRect(x0, y1, x1 - x0, y0 - y1);
-      px.fillStyle = '#1d6fd8';
-      for (const [v, p] of points) { px.beginPath(); px.arc(X(v), Y(p), 4, 0, 7); px.fill(); }
+      const V = versé, W = 1024, H = 726;
+      px.fillStyle = '#101418'; px.fillRect(0, 0, W, H);
+      px.fillStyle = '#9aa5ae'; px.font = `500 24px ${F}`; px.fillText('SUIVI PH-MÉTRIQUE', 36, 50);
+      px.fillStyle = '#c9d1d7'; px.font = `400 22px ${F}`;
+      px.fillText('Acide : ' + ACIDES[iAcide].nom + ' · c = 0,100 mol·L⁻¹ · V = 20,0 mL', 36, 88);
+      px.fillText('Titrant : soude · c = 0,100 mol·L⁻¹ · indicateur : phénolphtaléine', 36, 118);
+      px.fillStyle = '#9aa5ae'; px.font = `500 20px ${F}`; px.fillText('PH', 36, 172); px.fillText('V VERSÉ', 420, 172);
+      px.fillStyle = '#f0a43a'; px.font = `600 84px ${F}`; px.fillText(fr(pH(V), 2), 36, 252);
+      px.fillStyle = '#e7ebee'; px.font = `500 64px ${F}`; px.fillText(fr(V, 2) + ' mL', 420, 248);
+      const x0 = 90, x1 = 990, y0 = 680, y1 = 300, X = v => x0 + (x1 - x0) * v / VMAX, Y = p => y0 - (y0 - y1) * p / 14;
+      px.strokeStyle = 'rgba(255,255,255,.08)'; px.lineWidth = 1; px.font = `400 19px ${F}`; px.fillStyle = '#7f8a93';
+      for (let p = 0; p <= 14; p += 2) { px.beginPath(); px.moveTo(x0, Y(p)); px.lineTo(x1, Y(p)); px.stroke(); px.fillText(p, x0 - 34, Y(p) + 7); }
+      for (let v = 0; v <= VMAX; v += 5) { px.beginPath(); px.moveTo(X(v), y0); px.lineTo(X(v), y1); px.stroke(); px.fillText(v, X(v) - 8, y0 + 28); }
+      px.fillText('pH', x0 - 34, y1 - 14); px.fillText('V (mL)', x1 - 60, y0 + 28);
+      px.strokeStyle = 'rgba(255,255,255,.25)'; px.strokeRect(x0, y1, x1 - x0, y0 - y1);
+      px.strokeStyle = '#5fb3e6'; px.lineWidth = 3; px.beginPath();
+      points.forEach(([v, p], k) => { if (k) px.lineTo(X(v), Y(p)); else px.moveTo(X(v), Y(p)); }); px.stroke();
       pan.userData.t.needsUpdate = true;
       drawLCD();
     }
 
-    /* ---------- Boutons ---------- */
-    const pupitre = L.grille({cols: 2, rows: 3, w: 0.33, h: 0.165, cells: [
-      {t: 'Maintenir :\nverser', c: '#1f5fa8', down: () => { ouvert = true; majVisuel(); }, up: () => { ouvert = false; majVisuel(); }},
-      {t: '+ 1 goutte', c: '#3a7d44', down: () => { file += 1; }},
-      {t: '+ 0,5 mL', c: '#3a7d44', down: () => { file += 10; }},
-      {t: "Changer d'acide", c: '#7a5195', down: () => { iAcide = (iAcide + 1) % ACIDES.length; reset(); }},
-      {t: 'Recommencer', c: '#8a3b12', down: () => reset()},
+    for (const [x, z, w, d] of [[0, -0.565, 0.24, 0.28], [0.3, -0.47, 0.18, 0.22], [-0.48, -0.8, 0.11, 0.11], [-0.38, -0.8, 0.11, 0.11], [-0.27, -0.8, 0.11, 0.11], [0.52, -0.74, 0.11, 0.11], [-0.14, -0.78, 0.12, 0.12], [0.16, -0.6, 0.18, 0.28]]) L.ombre(x, 0.9, z, w, d);
+    /* ---------- Console de commande ---------- */
+    const pupitre = L.grille({cols: 2, rows: 3, w: 0.32, h: 0.17, pw: 300, ph: 104, socle: true, titre: 'Commandes', cells: [
+      {t: 'Verser\nmaintenir', on: () => ouvert, down: () => { ouvert = true; majVisuel(); }, up: () => { ouvert = false; majVisuel(); }},
+      {t: '+ 1 goutte', down: () => { file += 1; }},
+      {t: '+ 0,5 mL', down: () => { file += 10; }},
+      {t: () => 'Acide\n' + (iAcide ? 'CH₃COOH' : 'HCl'), down: () => { iAcide = (iAcide + 1) % ACIDES.length; reset(); }},
+      {t: 'Recommencer', danger: true, down: () => reset()},
       null]});
     pupitre.name = 'pupitre';
-    L.placer(pupitre, -0.42, 1.02, -0.5, 0.3, -0.35);
-    L.placerMenu(-0.34, 0.955, -0.475, 0.3, -0.35);
+    L.placer(pupitre, -0.4, 0.985, -0.43, 0.3, -0.62);
+    L.ombre(-0.4, 0.9, -0.43, 0.38, 0.18);
+    L.placerMenu(-0.34, 0.95, -0.36, 0.3, -0.62);
     L.placerJournal(0.45, 1.36, -0.64, -0.4);
 
     /* ---------- État du dosage ---------- */

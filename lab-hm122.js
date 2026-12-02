@@ -20,9 +20,10 @@ LAB.enregistrer('hm122', {
     const msg = (k, t, cls) => { const v = t ? t + '|' + cls : ''; if ((MS[k] || '') !== v) { MS[k] = v; msgsSales = true; } };
 
     /* ---------------- Matériaux ---------------- */
-    const cuivre = std(0xb8733a, 0.3, 1), galva = std(0xa9adb0, 0.42, 1), pvc = std(0x8d9297, 0.5);
-    const laiton = std(0xc9a34a, 0.3, 1), alu = std(0xc8ccd0, 0.35, 0.8), rouge = std(0xb3261e, 0.45), noir = std(0x1c1c1e, 0.5);
-    const tole = std(0xd9d7cf, 0.6, 0.05), bleuMoteur = std(0x1f4f9e, 0.4, 0.2), inox = std(0xc4c8cc, 0.25, 0.9);
+    const plaqueMat = L.metal(0xcfd2d5, 0.35);
+    const cuivre = L.metal(0xc07a45, 0.26), galva = L.metal(0xa6aaad, 0.45), pvc = std(0x6f757b, 0.5);
+    const laiton = std(0xbf9b4b, 0.34, 1), alu = L.metal(0xc3c7cb, 0.38), rouge = std(0xa8231b, 0.4), noir = std(0x1c1c1e, 0.5);
+    const tole = std(0xdedcd6, 0.5, 0.05, {bumpMap: L.grain(), bumpScale: 0.15}), bleuMoteur = std(0x1f4a8a, 0.38, 0.25), inox = L.metal(0xc8ccd0, 0.28);
 
     /* ---------------- Géométrie du banc ---------------- */
     const ZP = -0.80, ROWY = [1.64, 1.50, 1.36, 1.22, 1.08, 0.94], XA = -1.45, XB = 1.28, xL = l => -1.1 + l;
@@ -56,18 +57,17 @@ LAB.enregistrer('hm122', {
     add(new T.BoxGeometry(3.1, 0.01, 0.5), std(0x7b838a, 0.5), -0.05, 0.465, -0.62);
     // plaque de légende
     const leg = tex(2048, 128, (gg, w, h) => {
-      gg.fillStyle = '#2f3a44'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#f2efe8'; gg.font = 'bold 30px system-ui,sans-serif';
+      gg.fillStyle = '#2f3a44'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#f2efe8'; gg.font = '600 30px Inter, system-ui, sans-serif';
       ['1 · cuivre 28 × 1 (d = 26 mm)', '2 · cuivre 22 × 1 (d = 20 mm)', '3 · acier galvanisé 1/2" (d = 16 mm)', '4 · rétrécissement / élargissement', '5 · organe de tuyauterie (d = 16 mm)', '6 · coudes grand et petit rayon'].forEach((t, i) => gg.fillText(t, 30 + (i % 3) * 680, i < 3 ? 52 : 104));
     });
     add(new T.PlaneGeometry(2.4, 0.15), std(0xffffff, 0.6, 0, {map: leg}), 0.0, 0.76, -0.858);
-    const plaque = tex(512, 128, (gg, w, h) => { gg.fillStyle = '#c8102e'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#fff'; gg.font = 'bold 64px system-ui,sans-serif'; gg.fillText('GUNT', 24, 86); gg.font = 'bold 44px system-ui,sans-serif'; gg.fillText('HM 122', 250, 84); });
+    const plaque = tex(512, 128, (gg, w, h) => { gg.fillStyle = '#c8102e'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#fff'; gg.font = '600 64px Inter, system-ui, sans-serif'; gg.fillText('GUNT', 24, 86); gg.font = '600 44px Inter, system-ui, sans-serif'; gg.fillText('HM 122', 250, 84); });
     add(new T.PlaneGeometry(0.26, 0.065), std(0xffffff, 0.5, 0, {map: plaque}), 1.15, 1.765, -0.858);
 
     // collecteurs
     barreY(XA, 0.90, 1.74, 0.016, galva); barreY(XB, 0.90, 1.74, 0.016, galva);
     // numéros des portions
-    ROWY.forEach((y, i) => { const t = tex(96, 96, (gg) => { gg.fillStyle = '#2f3a44'; gg.beginPath(); gg.arc(48, 48, 44, 0, 7); gg.fill(); gg.fillStyle = '#fff'; gg.font = 'bold 60px system-ui'; gg.textAlign = 'center'; gg.fillText(String(i + 1), 48, 70); });
-      add(new T.CircleGeometry(0.022, 32), std(0xffffff, 0.5, 0, {map: t}), -1.56, y, -0.858); });
+    ROWY.forEach((y, i) => etiquette('Portion ' + (i + 1), -1.56, y + 0.03, -0.857, 0.03));
 
     // les six portions
     M.S.forEach((s, i) => {
@@ -85,12 +85,14 @@ LAB.enregistrer('hm122', {
       } else barreX(XA, XB, y, r, m);
     });
 
+    L.ombre(-0.05, 0, -0.62, 3.4, 0.8, G, 0.55); L.ombre(-1.92, 0, -0.6, 0.45, 0.45, G, 0.5); L.ombre(2.02, 0, -0.68, 0.55, 0.45, G, 0.4); L.ombre(2.62, 0, -0.42, 0.75, 0.65, G, 0.35);
     /* ---------------- Robinets d'arrêt V1 à V6 ---------------- */
     const leviers = [];
     function etiquette(txt, x, y, z, w = 0.05, parent = G) {
-      const cw = Math.max(160, 30 + 27 * txt.length), hh = w * 0.45;
-      const t = tex(cw, 72, (gg) => { gg.fillStyle = '#2f3a44'; gg.font = 'bold 44px system-ui'; gg.textAlign = 'center'; gg.fillText(txt, cw / 2, 52); });
-      const o = add(new T.PlaneGeometry(hh * cw / 72, hh), new T.MeshBasicMaterial({map: t, transparent: true}), x, y, z, parent); o.castShadow = false; return o;
+      const cw = Math.max(120, 36 + 25 * txt.length), hh = w * 0.42, ww = hh * cw / 72;
+      const t = tex(cw, 72, (gg) => { gg.fillStyle = '#d4d7da'; gg.fillRect(0, 0, cw, 72); gg.fillStyle = '#23272b'; gg.font = '600 42px Inter, system-ui, sans-serif'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(txt, cw / 2, 38); });
+      add(new T.BoxGeometry(ww + 0.004, hh + 0.004, 0.002), plaqueMat, x, y, z - 0.0012, parent);
+      const o = add(new T.PlaneGeometry(ww, hh), std(0xffffff, 0.45, 0.3, {map: t}), x, y, z + 0.0002, parent); o.castShadow = false; return o;
     }
     function robinetBoisseau(x, y, z, parent = G) {
       add(new T.SphereGeometry(0.019, 20, 14), laiton, x, y, z, parent);
@@ -116,16 +118,16 @@ LAB.enregistrer('hm122', {
       const c = add(new T.CylinderGeometry(rc, rc, 0.022, 24), laiton, x, y, ZP); c.rotation.z = Math.PI / 2; c.name = 'prise ' + id;
       add(new T.CylinderGeometry(0.003, 0.003, 0.02, 10), laiton, x, y + rc + 0.008, ZP);
       const t = tex(160, 72, () => {});
-      const lab = add(new T.PlaneGeometry(0.06, 0.027), new T.MeshBasicMaterial({map: t, transparent: true}), x, y + rc + 0.032, ZP + 0.012); lab.castShadow = false;
+      const lab = add(new T.PlaneGeometry(0.05, 0.0225), std(0xffffff, 0.45, 0.3, {map: t}), x, y + rc + 0.034, -0.857); lab.castShadow = false;
       PRISE[id] = {x, y, top: y + rc + 0.018, t};
       L.cible(c, () => ouvrirMenuPrise(id));
     }));
     function marks() {
       for (const id in PRISE) {
         const tt = []; for (const k in HOSE) if (HOSE[k].tap === id) tt.push(k[0] === 'T' ? k.slice(1) : k === 'S' ? 'R' : k === 'Ep' ? 'E+' : 'E−');
-        const gg = PRISE[id].t.userData.g; gg.clearRect(0, 0, 160, 72);
-        gg.fillStyle = '#2f3a44'; gg.font = 'bold 34px system-ui'; gg.textAlign = 'left'; gg.fillText('p' + id.split('.')[1], 6, 34);
-        if (tt.length) { gg.fillStyle = '#7b2d8b'; gg.font = 'bold 30px system-ui'; gg.fillText(tt.join(' '), 6, 68); }
+        const gg = PRISE[id].t.userData.g; gg.fillStyle = '#d4d7da'; gg.fillRect(0, 0, 160, 72);
+        gg.fillStyle = '#23272b'; gg.font = '600 32px Inter, system-ui, sans-serif'; gg.textAlign = 'left'; gg.fillText('p' + id.split('.')[1], 8, 32);
+        if (tt.length) { gg.fillStyle = '#b5651d'; gg.font = '600 28px Inter, system-ui, sans-serif'; gg.fillText(tt.join(' '), 8, 64); }
         PRISE[id].t.needsUpdate = true;
       }
       dessinerFlexibles();
@@ -195,8 +197,8 @@ LAB.enregistrer('hm122', {
     const echRota = tex(160, 2048, (gg, w, h) => {
       gg.fillStyle = '#fbfaf6'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#1d2530';
       const Y = v => h - (yRota(v) - (RY0 - 0.01)) / (RY1 - RY0 + 0.02) * h;
-      for (let v = 0.4; v <= 4.0001; v = Math.round((v + 0.1) * 10) / 10) { const big = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6; gg.fillRect(0, Y(v) - 2, big ? 60 : 34, 4); if (big) { gg.font = 'bold 34px system-ui'; gg.fillText(fr(v, 1), 66, Y(v) + 12); } }
-      gg.font = 'bold 30px system-ui'; gg.fillText('m³/h', 50, 40);
+      for (let v = 0.4; v <= 4.0001; v = Math.round((v + 0.1) * 10) / 10) { const big = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6; gg.fillRect(0, Y(v) - 2, big ? 60 : 34, 4); if (big) { gg.font = '600 34px Inter, system-ui, sans-serif'; gg.fillText(fr(v, 1), 66, Y(v) + 12); } }
+      gg.font = '600 30px Inter, system-ui, sans-serif'; gg.fillText('m³/h', 50, 40);
     });
     add(new T.PlaneGeometry(0.032, RY1 - RY0 + 0.02), std(0xffffff, 0.5, 0, {map: echRota}), XF + 0.034, (RY0 + RY1) / 2, ZP);
     etiquette('Fl1', XF - 0.035, RY1 + 0.04, ZP + 0.02);
@@ -222,8 +224,8 @@ LAB.enregistrer('hm122', {
     const echB1 = tex(160, 4096, (gg, w, h) => {
       gg.fillStyle = '#1d2530';
       const Y = cm => h - (cm / 75) * h * (B1H / (B1H + 0.02)) - 0.01 / (B1H + 0.02) * h;
-      for (let mm = 0; mm <= 750; mm++) { const L2 = mm % 10 === 0 ? 46 : mm % 5 === 0 ? 30 : 16; gg.fillRect(0, Y(mm / 10) - 1, L2, 2); if (mm % 50 === 0) { gg.font = 'bold 36px system-ui'; gg.fillText(String(mm / 10), 54, Y(mm / 10) + 13); } }
-      gg.font = 'bold 30px system-ui'; gg.fillText('cm', 80, 34);
+      for (let mm = 0; mm <= 750; mm++) { const L2 = mm % 10 === 0 ? 46 : mm % 5 === 0 ? 30 : 16; gg.fillRect(0, Y(mm / 10) - 1, L2, 2); if (mm % 50 === 0) { gg.font = '600 36px Inter, system-ui, sans-serif'; gg.fillText(String(mm / 10), 54, Y(mm / 10) + 13); } }
+      gg.font = '600 30px Inter, system-ui, sans-serif'; gg.fillText('cm', 80, 34);
     });
     add(new T.PlaneGeometry(0.04, B1H + 0.02), std(0xffffff, 0.5, 0, {map: echB1, alphaTest: 0.3}), 1.43, B1Y + B1H / 2, -0.669);
     etiquette('B1', 1.5, B1Y + B1H + 0.06, -0.67);
@@ -244,7 +246,7 @@ LAB.enregistrer('hm122', {
     const echM = tex(192, 8192, (gg, w, h) => {
       gg.fillStyle = '#f7f5ef'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#1d2530';
       const Y = mm => h - (mm + 20) / 1040 * h;
-      for (let mm = 0; mm <= 1000; mm++) { const L2 = mm % 10 === 0 ? 60 : mm % 5 === 0 ? 42 : 24; gg.fillRect(w - L2, Y(mm) - 1.5, L2, 3); if (mm % 50 === 0) { gg.font = 'bold 40px system-ui'; gg.textAlign = 'left'; gg.fillText(String(mm), 4, Y(mm) + 14); } }
+      for (let mm = 0; mm <= 1000; mm++) { const L2 = mm % 10 === 0 ? 60 : mm % 5 === 0 ? 42 : 24; gg.fillRect(w - L2, Y(mm) - 1.5, L2, 3); if (mm % 50 === 0) { gg.font = '600 40px Inter, system-ui, sans-serif'; gg.textAlign = 'left'; gg.fillText(String(mm), 4, Y(mm) + 14); } }
     });
     add(new T.PlaneGeometry(0.05, 1.04), std(0xffffff, 0.5, 0, {map: echM}), -0.16, MY0 + 0.5, 0.002, mb);
     const colEau = [];
@@ -281,8 +283,8 @@ LAB.enregistrer('hm122', {
       gg.fillStyle = '#fbfbf7'; gg.beginPath(); gg.arc(cx, cy, 100, 0, 7); gg.fill();
       for (let x = vmin; x <= vmax + 1e-9; x = Math.round((x + 0.05) * 100) / 100) { const a = A(x), big = Math.abs(x * 4 - Math.round(x * 4)) < 1e-6, lab = Math.abs(x * 2 - Math.round(x * 2)) < 1e-6, Lg = lab ? 14 : big ? 10 : 6;
         gg.strokeStyle = '#222'; gg.lineWidth = lab ? 2 : big ? 1.4 : 0.8; gg.beginPath(); gg.moveTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); gg.lineTo(cx + (R - Lg) * Math.cos(a), cy + (R - Lg) * Math.sin(a)); gg.stroke();
-        if (lab) { gg.fillStyle = '#222'; gg.font = '12px system-ui'; gg.textAlign = 'center'; gg.fillText(String(x).replace('.', ','), cx + (R - 28) * Math.cos(a), cy + (R - 28) * Math.sin(a) + 4); } }
-      gg.fillStyle = '#222'; gg.font = '12px system-ui'; gg.textAlign = 'center'; gg.fillText('bar', cx, cy - 30);
+        if (lab) { gg.fillStyle = '#222'; gg.font = '12px Inter, system-ui, sans-serif'; gg.textAlign = 'center'; gg.fillText(String(x).replace('.', ','), cx + (R - 28) * Math.cos(a), cy + (R - 28) * Math.sin(a) + 4); } }
+      gg.fillStyle = '#222'; gg.font = '12px Inter, system-ui, sans-serif'; gg.textAlign = 'center'; gg.fillText('bar', cx, cy - 30);
     });
     add(new T.CircleGeometry(0.11, 48), std(0xffffff, 0.5, 0, {map: tCad}), 0, 0, 0.001, cad);
     const aig = new T.Group(); aig.position.z = 0.004; cad.add(aig);
@@ -297,9 +299,9 @@ LAB.enregistrer('hm122', {
     add(new T.BoxGeometry(0.22, 0.13, 0.05), std(0x2e3338, 0.5), 0, 0.06, 0, ei);
     const lcd = L.panneau(0.16, 0.05, 512, 160, ei); L.placer(lcd, 0, 0.09, 0.026);
     const eiBtn = L.grille({cols: 3, rows: 1, w: 0.2, h: 0.04, parent: ei, pw: 220, ph: 80, cells: [
-      {t: () => ST.eOn ? 'Arrêt' : 'Marche', c: () => ST.eOn ? '#2f6f4f' : '#6b625a', down: () => { ST.eOn = !ST.eOn; if (ST.eOn) ST.eZero = ST.eZero || (Math.random() < 0.5 ? -1 : 1) * (1 + 3 * Math.random()); }},
-      {t: 'Zero Key', c: '#5b4a3c', down: () => { if (ST.eOn && !ST.eDead) ST.eZero = -eRaw0(); }},
-      {t: 'Purger', c: '#1f5fa8', down: () => purgerElec()}]});
+      {t: () => ST.eOn ? 'Arrêt' : 'Marche', on: () => ST.eOn, down: () => { ST.eOn = !ST.eOn; if (ST.eOn) ST.eZero = ST.eZero || (Math.random() < 0.5 ? -1 : 1) * (1 + 3 * Math.random()); }},
+      {t: 'Zero Key', down: () => { if (ST.eOn && !ST.eDead) ST.eZero = -eRaw0(); }},
+      {t: 'Purger', down: () => purgerElec()}]});
     L.placer(eiBtn, 0, 0.035, 0.026); eiBtn.name = 'indicateur';
 
     /* ---------------- Flexibles ---------------- */
@@ -328,10 +330,10 @@ LAB.enregistrer('hm122', {
     function ouvrirMenuPrise(id) {
       fermerMenuPrise();
       const keys = Object.keys(HOSE), p = PRISE[id];
-      const cells = keys.map(k => ({t: (HOSE[k].tap === id ? '✔ ' : '') + 'Flexible du ' + HNAME(k) + (HOSE[k].tap && HOSE[k].tap !== id ? ' (en ' + HOSE[k].tap + ')' : ''), c: HOSE[k].tap === id ? '#2f6f4f' : '#5b4a3c', down: () => { connect(k, id); fermerMenuPrise(); }}));
-      cells.push({t: 'Débrancher les flexibles de cette prise', c: '#8a3b12', down: () => { for (const k in HOSE) if (HOSE[k].tap === id) connect(k, null); fermerMenuPrise(); }});
+      const cells = keys.map(k => ({t: (HOSE[k].tap === id ? '✔ ' : '') + 'Flexible du ' + HNAME(k) + (HOSE[k].tap && HOSE[k].tap !== id ? ' (en ' + HOSE[k].tap + ')' : ''), on: () => HOSE[k].tap === id, down: () => { connect(k, id); fermerMenuPrise(); }}));
+      cells.push({t: 'Débrancher les flexibles de cette prise', danger: true, down: () => { for (const k in HOSE) if (HOSE[k].tap === id) connect(k, null); fermerMenuPrise(); }});
       cells.push({t: 'Fermer', c: '#6b625a', down: () => fermerMenuPrise()});
-      menuPrise = L.grille({cols: 1, rows: cells.length, w: 0.34, h: 0.026 * cells.length + 0.024, pw: 760, ph: 64, titre: 'Prise ' + id.replace('.', ' · p'), cells});
+      menuPrise = L.grille({cols: 1, rows: cells.length, w: 0.34, h: 0.026 * cells.length + 0.024, pw: 760, ph: 64, socle: true, titre: 'Prise ' + id.replace('.', ' · p'), cells});
       menuPrise.name = 'menu prise';
       L.placer(menuPrise, clip(p.x, -1.0, 1.1), clip(p.y + 0.05, 1.12, 1.45), -0.58);
     }
@@ -391,26 +393,29 @@ LAB.enregistrer('hm122', {
     const orgPas = s => { const o = M.obj; if (!o) { msg('mvi', 'Aucun organe monté dans la portion 5.', 'ko'); return; }
       if (o.type === 'boisseau') o.ang = clip(o.ang + 15 * s, 0, 90); else { const mx = o.type === 'siege' ? 4 : 10; o.turns = clip(Math.round((o.turns + 0.25 * s) * 4) / 4, 0, mx); }
       dirty = true; if (orgAnime) orgAnime(); };
-    const pupitre = L.grille({cols: 4, rows: 5, w: 0.62, h: 0.3, pw: 250, ph: 88, titre: () => 'Eau ' + fr(M.T, 1) + ' °C · V10 : ' + tours(M.x10) + ' · V7 : ' + (M.v7 >= 90 ? 'ouvert' : M.v7 <= 0 ? 'fermé' : M.v7 + '°') + ' · chrono ' + fr(ST.chr, 2) + ' s', cells: [
-      {t: () => M.pump ? 'Pompe :\nen marche' : 'Pompe :\narrêtée', c: () => M.pump ? '#2f6f4f' : '#6b625a', down: () => { M.pump = !M.pump; dirty = true; log('banc', 'pompe ' + (M.pump ? 'en marche' : 'arrêtée')); }},
-      {t: 'Purger\nla pompe', c: '#5b4a3c', down: () => purgerPompe()},
-      {t: 'V10 − 1 tour', c: '#1f5fa8', down: () => v10(-1)}, {t: 'V10 + 1 tour', c: '#1f5fa8', down: () => v10(1)},
-      {t: 'V10 − ¼', c: '#1f5fa8', down: () => v10(-0.25)}, {t: 'V10 + ¼', c: '#1f5fa8', down: () => v10(0.25)},
-      {t: 'V10 − fin', c: '#1f5fa8', down: () => v10(-0.05)}, {t: 'V10 + fin', c: '#1f5fa8', down: () => v10(0.05)},
-      {t: 'V7 − 15°', c: '#7a5195', down: () => v7(-15)}, {t: 'V7 + 15°', c: '#7a5195', down: () => v7(15)},
-      {t: () => 'V8 → ' + (M.v8 === 'B2' ? 'B2\n(réservoir)' : 'B1\n(mesure)'), c: () => M.v8 === 'B1' ? '#b5522b' : '#7a5195', down: () => { M.v8 = M.v8 === 'B2' ? 'B1' : 'B2'; majVannes(); }},
-      {t: () => 'V9 vidange B1 :\n' + (ST.v9 ? 'ouverte' : 'fermée'), c: '#7a5195', down: () => { ST.v9 = !ST.v9; majVannes(); }},
-      {t: () => 'Organe :\n' + OCOURT[M.obj ? M.obj.type : selType], c: '#3a6f73', down: () => { if (M.obj) { msg('mvi', 'Démontez d’abord l’organe en place.', 'ko'); return; } const l = Object.keys(OCOURT); selType = l[(l.indexOf(selType) + 1) % l.length]; }},
-      {t: () => M.obj ? 'Démonter' : 'Monter', c: '#3a6f73', down: () => monterDemonter()},
-      {t: () => M.obj && M.obj.type === 'boisseau' ? 'Levier − 15°' : 'Volant − ¼', c: '#3a6f73', down: () => orgPas(-1)},
-      {t: () => M.obj && M.obj.type === 'boisseau' ? 'Levier + 15°' : 'Volant + ¼', c: '#3a6f73', down: () => orgPas(1)},
-      {t: () => ST.chrRun ? '■ Chrono' : '▶ Chrono', c: '#b5522b', down: () => { ST.chrRun = !ST.chrRun; }},
-      {t: 'Chrono à zéro', c: '#b5522b', down: () => { if (!ST.chrRun) ST.chr = 0; }},
-      {t: 'Réinitialiser\nle banc', c: '#8a3b12', down: () => reset()},
+    const pupitre = L.grille({cols: 4, rows: 5, w: 0.62, h: 0.32, pw: 270, ph: 96, socle: true, titre: () => 'Eau ' + fr(M.T, 1) + ' °C · V10 : ' + tours(M.x10) + ' · V7 : ' + (M.v7 >= 90 ? 'ouvert' : M.v7 <= 0 ? 'fermé' : M.v7 + '°') + ' · chrono ' + fr(ST.chr, 2) + ' s', cells: [
+      {t: () => 'Pompe P1\n' + (M.pump ? 'en marche' : 'arrêtée'), on: () => M.pump, down: () => { M.pump = !M.pump; dirty = true; log('banc', 'pompe ' + (M.pump ? 'en marche' : 'arrêtée')); }},
+      {t: 'Purger\nla pompe', down: () => purgerPompe()},
+      {t: 'V10\n− 1 tour', down: () => v10(-1)}, {t: 'V10\n+ 1 tour', down: () => v10(1)},
+      {t: 'V10\n− ¼ tour', down: () => v10(-0.25)}, {t: 'V10\n+ ¼ tour', down: () => v10(0.25)},
+      {t: 'V10\n− réglage fin', down: () => v10(-0.05)}, {t: 'V10\n+ réglage fin', down: () => v10(0.05)},
+      {t: 'V7\n− 15°', down: () => v7(-15)}, {t: 'V7\n+ 15°', down: () => v7(15)},
+      {t: () => 'V8\nvers ' + (M.v8 === 'B2' ? 'B2 (réservoir)' : 'B1 (mesure)'), on: () => M.v8 === 'B1', down: () => { M.v8 = M.v8 === 'B2' ? 'B1' : 'B2'; majVannes(); }},
+      {t: () => 'V9 vidange B1\n' + (ST.v9 ? 'ouverte' : 'fermée'), on: () => !ST.v9, down: () => { ST.v9 = !ST.v9; majVannes(); }},
+      {t: () => 'Organe\n' + OCOURT[M.obj ? M.obj.type : selType], down: () => { if (M.obj) { msg('mvi', 'Démontez d’abord l’organe en place.', 'ko'); return; } const l = Object.keys(OCOURT); selType = l[(l.indexOf(selType) + 1) % l.length]; }},
+      {t: () => M.obj ? 'Démonter\nl’organe' : 'Monter\nl’organe', down: () => monterDemonter()},
+      {t: () => M.obj && M.obj.type === 'boisseau' ? 'Levier\n− 15°' : 'Volant\n− ¼ tour', down: () => orgPas(-1)},
+      {t: () => M.obj && M.obj.type === 'boisseau' ? 'Levier\n+ 15°' : 'Volant\n+ ¼ tour', down: () => orgPas(1)},
+      {t: () => 'Chronomètre\n' + (ST.chrRun ? 'arrêter' : 'démarrer'), on: () => ST.chrRun, down: () => { ST.chrRun = !ST.chrRun; }},
+      {t: 'Chronomètre\nremise à zéro', down: () => { if (!ST.chrRun) ST.chr = 0; }},
+      {t: 'Réinitialiser\nle banc', danger: true, down: () => reset()},
       null]});
     pupitre.name = 'pupitre';
     L.placer(pupitre, 0.15, 1.0, -0.36, 0, -0.6);
-    L.placerMenu(0.56, 0.955, -0.33, -0.15, -0.6);
+    add(new T.CylinderGeometry(0.025, 0.025, 0.88, 24), alu, 0.15, 0.44, -0.40);
+    add(new T.CylinderGeometry(0.16, 0.18, 0.02, 40), std(0x2a2e33, 0.5, 0.4), 0.15, 0.01, -0.40);
+    L.ombre(0.15, 0, -0.40, 0.5, 0.5, G, 0.5);
+    L.placerMenu(0.58, 0.95, -0.33, -0.15, -0.6);
     function monterDemonter() {
       if (!M.obj) { M.obj = {type: selType, ang: 0, turns: 0}; msg('mvi', 'Organe monté avec l’écrou-raccord et le manchon coulissant (joints toriques en place). Il est livré fermé.', 'ok'); }
       else { if (M.pump && M.v[4]) { msg('mvi', 'La portion 5 est sous pression : fermez V5 (ou arrêtez la pompe) avant de démonter.', 'ko'); return; } selType = M.obj.type; M.obj = null; msg('mvi', 'Organe démonté (eau recueillie dans un seau).', 'info'); }
@@ -421,22 +426,22 @@ LAB.enregistrer('hm122', {
     const pm = L.panneau(0.4, 0.24, 1000, 600); L.placer(pm, -0.78, 1.0, -0.36, 0.75, -0.3);
     L.placerJournal(2.55, 1.55, -0.85, -0.6);
     function drawMsgs() {
-      const gg = pm.userData.g; gg.fillStyle = '#fffaf2'; gg.fillRect(0, 0, 1000, 600);
-      gg.fillStyle = '#2a2420'; gg.font = 'bold 40px system-ui'; gg.fillText('Banc HM 122', 28, 56);
-      gg.font = '28px system-ui'; gg.fillStyle = '#5a4d42';
+      const gg = pm.userData.g; gg.fillStyle = '#14181c'; gg.fillRect(0, 0, 1000, 600);
+      gg.fillStyle = '#9aa5ae'; gg.font = '500 26px Inter, system-ui, sans-serif'; gg.fillText('ÉTAT DU BANC HM 122', 28, 52);
+      gg.font = '400 25px Inter, system-ui, sans-serif'; gg.fillStyle = '#c9d1d7';
       gg.fillText('Organe en portion 5 : ' + (M.obj ? ONAME[M.obj.type] + (M.obj.type === 'boisseau' ? ' (' + M.obj.ang + '°)' : ' (' + tours(M.obj.turns) + ')') : 'aucun'), 28, 100);
       gg.fillText('Ventilation : ' + (TUB.vent ? 'ouverte' : 'fermée') + ' · rinçage : ' + (TUB.rinse ? 'ouvert' : 'fermé') + ' · purge tube-ressort : ' + (ST.sprV ? 'ouverte' : 'fermée'), 28, 138);
       let y = 190;
       const lignes = Object.values(MS).filter(Boolean);
-      if (!lignes.length) { gg.fillStyle = '#2f6f4f'; gg.font = '30px system-ui'; gg.fillText('Aucune alerte.', 28, y); }
+      if (!lignes.length) { gg.fillStyle = '#7fbf8f'; gg.font = '400 27px Inter, system-ui, sans-serif'; gg.fillText('Aucune alerte.', 28, y); }
       for (const l of lignes) {
-        const [t, cls] = l.split('|'); gg.fillStyle = cls === 'ok' ? '#e3f2e8' : cls === 'ko' ? '#f9e0dc' : cls === 'info' ? '#e3edf6' : '#fbefd9';
+        const [t, cls] = l.split('|'); gg.fillStyle = cls === 'ok' ? 'rgba(127,191,143,.16)' : cls === 'ko' ? 'rgba(255,143,122,.18)' : cls === 'info' ? 'rgba(95,179,230,.16)' : 'rgba(240,164,58,.16)';
         const mots = t.split(' '), rows = []; let cur = '';
-        gg.font = '27px system-ui';
+        gg.font = '27px Inter, system-ui, sans-serif';
         for (const m of mots) { const e = cur ? cur + ' ' + m : m; if (gg.measureText(e).width > 900) { rows.push(cur); cur = m; } else cur = e; }
         rows.push(cur);
         gg.fillRect(20, y - 30, 960, rows.length * 34 + 16);
-        gg.fillStyle = '#2a2420'; rows.forEach((r, i) => gg.fillText(r, 34, y + i * 34));
+        gg.fillStyle = '#e7ebee'; rows.forEach((r, i) => gg.fillText(r, 34, y + i * 34));
         y += rows.length * 34 + 28; if (y > 580) break;
       }
       pm.userData.t.needsUpdate = true; msgsSales = false;
@@ -504,7 +509,7 @@ LAB.enregistrer('hm122', {
           const pa = HOSE.Ep.tap ? M.P(HOSE.Ep.tap) : 0, pb = HOSE.Em.tap ? M.P(HOSE.Em.tap) : 0; if (Math.max(pa, pb) * M.rho * g / 1e5 > 1.034) ST.eDead = true;
           const v = eRaw0() + ST.eZero + 0.15 * gauss();
           gg.font = 'bold 96px ui-monospace,monospace'; gg.fillText(ST.eDead ? 'ERR' : Math.abs(v) > 344 ? (v > 0 ? 'OL' : '−OL') : (v < 0 ? '−' : '') + fr(Math.abs(v), 1), 400, 115);
-          gg.font = 'bold 34px system-ui'; gg.fillText('mbar', 500, 115);
+          gg.font = '600 34px Inter, system-ui, sans-serif'; gg.fillText('mbar', 500, 115);
           if (ST.eDead) msg('mel', 'Pression supérieure à 1,034 bar appliquée à l’indicateur : capteur détruit. (Réinitialisez le banc.)', 'ko');
         }
         gg.textAlign = 'left'; lcd.userData.t.needsUpdate = true;

@@ -8,9 +8,9 @@ const fr = (x, d) => x.toFixed(d).replace('.', ',');
 /* ---------------- Rendu ---------------- */
 const renderer = new T.WebGLRenderer({antialias: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputEncoding = T.sRGBEncoding;
-renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.98;
+renderer.outputColorSpace = T.SRGBColorSpace;
+renderer.toneMapping = T.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.xr.enabled = true;
@@ -18,7 +18,7 @@ stage.appendChild(renderer.domElement);
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new T.Scene();
-scene.background = new T.Color(0xe9dfd0);
+scene.background = new T.Color(0xd9d4cc);
 const camera = new T.PerspectiveCamera(58, 1, 0.01, 60);
 camera.rotation.order = 'YXZ';
 const monde = new T.Group(); scene.add(monde);
@@ -26,21 +26,14 @@ const salle = new T.Group(); monde.add(salle);
 const fixes = new T.Group(); monde.add(fixes);
 let labG = new T.Group(); monde.add(labG);
 
-// reflets : pièce chaude avec plafonniers et fenêtre ensoleillée
+// reflets : environnement de type studio (RoomEnvironment), plus réaliste qu'une pièce dessinée
 {
   const pm = new T.PMREMGenerator(renderer);
-  const env = new T.Scene();
-  env.add(new T.Mesh(new T.BoxGeometry(8, 4, 8), new T.MeshBasicMaterial({color: 0xb7a58c, side: T.BackSide})));
-  const sol = new T.Mesh(new T.PlaneGeometry(8, 8), new T.MeshBasicMaterial({color: 0x8a7a66}));
-  sol.rotation.x = -Math.PI / 2; sol.position.y = -1.9; env.add(sol);
-  const neon = new T.MeshBasicMaterial({color: new T.Color(6, 5.6, 4.9)});
-  for (const x of [-1.6, 0, 1.6]) { const l = new T.Mesh(new T.PlaneGeometry(1.2, 0.3), neon); l.position.set(x, 1.95, -0.2); l.rotation.x = Math.PI / 2; env.add(l); }
-  const fen = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), new T.MeshBasicMaterial({color: new T.Color(4.2, 3.9, 3.4)}));
-  fen.position.set(-3.95, 0.5, 0.6); fen.rotation.y = Math.PI / 2; env.add(fen);
-  scene.environment = pm.fromScene(env, 0.035).texture;
+  scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
 }
-scene.add(new T.HemisphereLight(0xfff1dc, 0x8a7864, 0.5));
-const soleil = new T.DirectionalLight(0xffd29a, 1.55);
+scene.add(new T.HemisphereLight(0xfff4e6, 0x7d7368, 0.9));
+const soleil = new T.DirectionalLight(0xffdcb0, 2.6);
 soleil.position.set(-4.6, 3.3, 0.9);
 soleil.castShadow = true;
 soleil.shadow.mapSize.set(2048, 2048);
@@ -48,13 +41,13 @@ Object.assign(soleil.shadow.camera, {left: -2.4, right: 2.4, top: 2, bottom: -2,
 soleil.shadow.bias = -0.0004; soleil.shadow.normalBias = 0.015;
 soleil.target.position.set(0.3, 0.9, -0.5);
 scene.add(soleil, soleil.target);
-const plafond = new T.DirectionalLight(0xfff0dc, 0.55);
+const plafond = new T.DirectionalLight(0xfff3e6, 1.1);
 plafond.position.set(0.5, 3, 1.5); scene.add(plafond);
 
 /* ---------------- Matériaux et aides ---------------- */
 const std = (c, r = 0.6, m = 0, o = {}) => new T.MeshStandardMaterial(Object.assign({color: c, roughness: r, metalness: m}, o));
 const verre = new T.MeshPhysicalMaterial({color: 0xf6f9fc, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8, depthWrite: false, side: T.DoubleSide});
-const chrome = std(0xd2d4d6, 0.18, 1);
+const chrome = std(0xd8dadc, 0.14, 1);
 const partages = new Set([verre, chrome]);
 function add(g, m, x = 0, y = 0, z = 0, parent = labG) {
   const o = new T.Mesh(g, m); o.position.set(x, y, z);
@@ -65,7 +58,7 @@ function add(g, m, x = 0, y = 0, z = 0, parent = labG) {
 function tex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = ANISO;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = ANISO;
   t.userData = {c, g: c.getContext('2d')}; return t;
 }
 const lathe = (pts, seg = 48) => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), seg);
@@ -87,27 +80,48 @@ function boisTex(base = [196, 150, 98], rep = [1, 1]) {
   });
   t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...rep); return t;
 }
-const bois = (base, rep, r = 0.55) => std(0xffffff, r, 0, {map: boisTex(base, rep)});
+const bois = (base, rep, r = 0.55) => { const t = boisTex(base, rep); return std(0xffffff, r, 0, {map: t, bumpMap: t, bumpScale: 0.6}); };
+let _grain = null;
+function grain() {
+  if (_grain) return _grain;
+  _grain = tex(256, 256, (g) => { const d = g.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { const v = 118 + Math.random() * 20; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); });
+  _grain.colorSpace = T.NoColorSpace; _grain.wrapS = _grain.wrapT = T.RepeatWrapping; _grain.repeat.set(12, 6); return _grain;
+}
+// métal brossé (rugosité et relief directionnels)
+let _brosse = null;
+function brosse() {
+  if (_brosse) return _brosse;
+  _brosse = tex(512, 64, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { const v = 100 + Math.random() * 60; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 40 + Math.random() * 200, 1); } });
+  _brosse.colorSpace = T.NoColorSpace; _brosse.wrapS = _brosse.wrapT = T.RepeatWrapping; return _brosse;
+}
+const metal = (c, r = 0.32) => std(c, r, 1, {roughnessMap: brosse(), bumpMap: brosse(), bumpScale: 0.15});
+// ombre de contact douce sous un objet
+let _ombre = null;
+function ombre(x, y, z, w, d, parent = labG, force = 0.45) {
+  if (!_ombre) _ombre = tex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  const m = new T.MeshBasicMaterial({map: _ombre, transparent: true, opacity: force, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2});
+  const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, y + 0.0015, z); o.renderOrder = 0; parent.add(o); return o;
+}
 
 /* ---------------- Salle (commune aux labos) ---------------- */
 {
   const S = salle;
   const lino = tex(512, 512, (g) => {
-    g.fillStyle = '#b8ab98'; g.fillRect(0, 0, 512, 512);
+    g.fillStyle = '#9d9890'; g.fillRect(0, 0, 512, 512);
     for (let k = 0; k < 2600; k++) { const v = Math.random(); g.fillStyle = v < 0.5 ? 'rgba(120,100,80,.14)' : 'rgba(250,240,225,.16)'; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
     g.strokeStyle = 'rgba(110,95,78,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, 512, 512);
   });
   lino.wrapS = lino.wrapT = T.RepeatWrapping; lino.repeat.set(10, 10);
-  add(new T.PlaneGeometry(14, 14), std(0xffffff, 0.7, 0, {map: lino}), 0, 0, 1, S).rotation.x = -Math.PI / 2;
-  const mur = add(new T.BoxGeometry(7, 3, 4.35), std(0xe6d8c2, 0.92, 0, {side: T.BackSide}), 0, 1.5, 1.225, S);
+  add(new T.PlaneGeometry(14, 14), std(0xffffff, 0.55, 0, {map: lino, bumpMap: lino, bumpScale: 0.3}), 0, 0, 1, S).rotation.x = -Math.PI / 2;
+  const mur = add(new T.BoxGeometry(7, 3, 4.35), std(0xe2ddd4, 0.9, 0, {side: T.BackSide, bumpMap: grain(), bumpScale: 0.4}), 0, 1.5, 1.225, S);
   mur.castShadow = false;
   // crédence carrelée derrière les paillasses
   const fai = tex(512, 512, (g) => {
-    g.fillStyle = '#cbbda8'; g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 238 + Math.round(Math.random() * 10); g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); }
+    g.fillStyle = '#c9c6c0'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 238 + Math.round(Math.random() * 10); g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(i * 128 + 3, j * 128 + 3, 122, 122); }
   });
   fai.wrapS = fai.wrapT = T.RepeatWrapping; fai.repeat.set(7 / 0.6, 1.5 / 0.6);
-  add(new T.PlaneGeometry(7, 1.5), std(0xffffff, 0.3, 0, {map: fai}), 0, 0.75, -0.944, S).castShadow = false;
+  add(new T.PlaneGeometry(7, 1.5), std(0xffffff, 0.22, 0, {map: fai, bumpMap: fai, bumpScale: 0.5}), 0, 0.75, -0.944, S).castShadow = false;
   add(new T.BoxGeometry(7, 0.03, 0.03), bois([150, 100, 60], [8, 1]), 0, 1.51, -0.935, S);
   // plinthe
   add(new T.BoxGeometry(6.98, 0.1, 0.015), bois([120, 80, 48], [8, 1]), 0, 0.05, 3.39, S);
@@ -143,9 +157,9 @@ const bois = (base, rep, r = 0.55) => std(0xffffff, r, 0, {map: boisTex(base, re
     const cw = 82, ch = 104, x0 = (w - 18 * cw) / 2, y0 = 150;
     for (const el of P.join('|').split('|')) {
       const [s, p, c] = el.split(' '); const col = +c, per = +p;
-      const fond = col <= 2 ? '#e9a27c' : col <= 12 ? '#f0cf7a' : col === 18 ? '#a9b8e0' : col === 17 ? '#b8d99a' : '#c9e3b3';
+      const fond = col <= 2 ? '#d9cfc4' : col <= 12 ? '#e4ddd2' : col === 18 ? '#cfd6de' : '#dfe3da';
       g.fillStyle = fond; g.fillRect(x0 + (col - 1) * cw + 2, y0 + (per - 1) * ch + 2, cw - 4, ch - 4);
-      g.fillStyle = '#2a2420'; g.font = 'bold 38px system-ui,sans-serif'; g.fillText(s, x0 + (col - 0.5) * cw, y0 + (per - 0.5) * ch + 14);
+      g.fillStyle = '#2a2420'; g.font = '600 38px Inter, system-ui, sans-serif'; g.fillText(s, x0 + (col - 0.5) * cw, y0 + (per - 0.5) * ch + 14);
     }
   });
   add(new T.PlaneGeometry(1.28, 0.8), std(0xffffff, 0.75, 0, {map: tp}), -2.3, 2.15, -0.94, S).castShadow = false;
@@ -153,12 +167,12 @@ const bois = (base, rep, r = 0.55) => std(0xffffff, r, 0, {map: boisTex(base, re
   // affiche sécurité
   const ts = tex(600, 840, (g, w, h) => {
     g.fillStyle = '#fffdf7'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f5fa8'; g.fillRect(0, 0, w, 150);
-    g.fillStyle = '#fff'; g.font = 'bold 54px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('Au laboratoire', w / 2, 95);
+    g.fillStyle = '#fff'; g.font = '600 54px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Au laboratoire', w / 2, 95);
     [['Blouse', 260], ['Lunettes', 450], ['Gants adaptés', 640]].forEach(([t, y]) => {
       g.fillStyle = '#1f5fa8'; g.beginPath(); g.arc(130, y, 70, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(130, y, 30, 0, 7); g.fill();
-      g.fillStyle = '#2a2420'; g.font = 'bold 50px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(t, 230, y + 16);
+      g.fillStyle = '#2a2420'; g.font = '600 50px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(t, 230, y + 16);
     });
-    g.font = '30px system-ui,sans-serif'; g.fillStyle = '#6b5d50'; g.textAlign = 'center'; g.fillText('Port obligatoire', w / 2, 790);
+    g.font = '30px Inter, system-ui, sans-serif'; g.fillStyle = '#6b5d50'; g.textAlign = 'center'; g.fillText('Port obligatoire', w / 2, 790);
   });
   add(new T.PlaneGeometry(0.5, 0.7), std(0xffffff, 0.75, 0, {map: ts}), 2.85, 2.0, -0.94, S).castShadow = false;
   // porte (mur de droite)
@@ -188,37 +202,44 @@ add(new T.CircleGeometry(0.17, 48), std(0xffffff, 0.5, 0, {map: hTex, transparen
 let cibles = [];
 const cFixes = [];
 function cible(obj, down, up, fixe) { obj.userData.c = {down, up}; (fixe ? cFixes : cibles).push(obj); return obj; }
-// grille de boutons dessinée sur une seule surface
-function grille({cols = 1, rows = 1, w, h, cells, parent = labG, titre = null, pw = 260, ph = 92, fixe = false}) {
-  const th = titre ? 70 : 0;
-  const t = tex(cols * pw, rows * ph + th, () => {}); const g = t.userData.g;
+// grille de commandes sobre (façon instrument) dessinée sur une seule surface ; socle : boîtier physique derrière
+const UI = {fond: 'rgba(20,24,28,0.94)', bord: 'rgba(255,255,255,0.10)', case: 'rgba(255,255,255,0.055)', presse: 'rgba(255,255,255,0.24)', txt: '#e7ebee', sous: '#9aa5ae', acc: '#f0a43a', danger: '#ff8f7a', police: 'Inter, system-ui, sans-serif'};
+function grille({cols = 1, rows = 1, w, h, cells, parent = labG, titre = null, pw = 260, ph = 92, fixe = false, socle = false}) {
+  const th = titre ? 64 : 0, W = cols * pw, H = rows * ph + th;
+  const t = tex(W, H, () => {}); const g = t.userData.g;
   const m = add(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: t, transparent: true, toneMapped: false}), 0, 0, 0, parent);
   m.castShadow = false;
+  if (socle) { const b = add(new T.BoxGeometry(w + 0.03, h + 0.03, 0.035), std(0x2a2e33, 0.45, 0.4), 0, 0, -0.019, m); b.castShadow = true; }
   let flash = -1;
   const val = (v) => typeof v === 'function' ? v() : v;
+  const rr = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, ww, hh, r) : g.rect(x, y, ww, hh); };
   function maj() {
-    g.clearRect(0, 0, cols * pw, rows * ph + th);
-    if (titre) { g.fillStyle = 'rgba(40,32,26,.88)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, cols * pw - 8, th - 10, 16) : g.rect(4, 4, cols * pw - 8, th - 10); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 36px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(val(titre), cols * pw / 2, th / 2); }
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = UI.fond; rr(0, 0, W, H, 18); g.fill(); g.strokeStyle = UI.bord; g.lineWidth = 2; g.stroke();
+    if (titre) {
+      g.fillStyle = UI.sous; g.font = `500 26px ${UI.police}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(String(val(titre)).toUpperCase(), 22, th / 2 + 2);
+      g.fillStyle = UI.bord; g.fillRect(16, th - 2, W - 32, 2);
+    }
     cells.forEach((c, i) => {
       if (!c) return;
-      const x = (i % cols) * pw, y = th + Math.floor(i / cols) * ph;
-      g.fillStyle = i === flash ? '#1b1714' : (val(c.c) || '#5b4a3c');
-      g.beginPath(); g.roundRect ? g.roundRect(x + 5, y + 5, pw - 10, ph - 10, 20) : g.rect(x + 5, y + 5, pw - 10, ph - 10); g.fill();
-      g.fillStyle = c.ink || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const lignes = String(val(c.t)).split('\n'); const fs = lignes.length > 1 ? 28 : 34;
-      g.font = `bold ${fs}px system-ui,sans-serif`;
-      lignes.forEach((l, k) => g.fillText(l, x + pw / 2, y + ph / 2 + (k - (lignes.length - 1) / 2) * (fs + 4)));
+      const x = (i % cols) * pw, y = th + Math.floor(i / cols) * ph, on = c.on && c.on();
+      g.fillStyle = i === flash ? UI.presse : UI.case; rr(x + 8, y + 8, pw - 16, ph - 16, 10); g.fill();
+      if (on) { g.strokeStyle = UI.acc; g.lineWidth = 2.5; g.stroke(); g.fillStyle = UI.acc; g.beginPath(); g.arc(x + 26, y + ph / 2, 6, 0, 7); g.fill(); }
+      g.fillStyle = c.danger ? UI.danger : UI.txt; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const lignes = String(val(c.t)).split('\n'); const fs = lignes.length > 1 ? 25 : 29;
+      lignes.forEach((l, k) => { g.font = `${k === 0 ? 600 : 400} ${fs}px ${UI.police}`; if (k > 0) g.fillStyle = on ? UI.acc : UI.sous; g.fillText(l, x + pw / 2 + (on ? 8 : 0), y + ph / 2 + (k - (lignes.length - 1) / 2) * (fs + 6)); });
     });
     t.needsUpdate = true;
   }
   const tenus = new Map();
   cible(m, (src, hit) => {
     if (!hit.uv) return;
-    const yy = (1 - hit.uv.y) * (rows * ph + th) - th; if (yy < 0) return;
+    const yy = (1 - hit.uv.y) * H - th; if (yy < 0) return;
     const i = Math.floor(hit.uv.x * cols) + Math.floor(yy / ph) * cols, c = cells[i];
     if (!c || !c.down) return;
     flash = i; c.down(src); tenus.set(src, c); maj();
-    setTimeout(() => { flash = -1; maj(); }, 180);
+    setTimeout(() => { flash = -1; maj(); }, 160);
   }, (src) => { const c = tenus.get(src); tenus.delete(src); if (c && c.up) { c.up(src); maj(); } }, fixe);
   maj();
   m.userData.maj = maj;
@@ -232,30 +253,34 @@ function panneau(w, h, pw, ph, parent = labG) {
   return m;
 }
 
-// journal visible dans le casque (fixe, déplacé par chaque labo)
+// journal dans le casque : masqué par défaut, affiché en cas d'erreur ou à la demande
 const jour = panneau(0.4, 0.22, 1024, 560, fixes);
+jour.visible = false;
 function drawLog() {
   const lx = jour.userData.g;
-  lx.fillStyle = '#231d18'; lx.fillRect(0, 0, 1024, 560);
-  lx.fillStyle = '#fff'; lx.font = 'bold 34px system-ui,sans-serif'; lx.fillText('Journal (' + journal.length + ')', 24, 48);
-  lx.font = '24px ui-monospace,monospace';
+  lx.fillStyle = '#14181c'; lx.fillRect(0, 0, 1024, 560);
+  lx.fillStyle = '#9aa5ae'; lx.font = '500 28px Inter, system-ui, sans-serif'; lx.fillText('JOURNAL (' + journal.length + ')', 24, 46);
+  lx.font = '23px ui-monospace, Menlo, monospace';
   const lignes = [];
-  for (const l of journal.slice(-14)) { let s = l; while (s.length > 70) { lignes.push(s.slice(0, 70)); s = '   ' + s.slice(70); } lignes.push(s); }
-  lignes.slice(-15).forEach((l, i) => { lx.fillStyle = /ERREUR|error/.test(l) ? '#ff8f9f' : /warn/.test(l) ? '#ffd166' : '#eadccb'; lx.fillText(l, 24, 92 + i * 31); });
+  for (const l of journal.slice(-14)) { let s = l; while (s.length > 72) { lignes.push(s.slice(0, 72)); s = '   ' + s.slice(72); } lignes.push(s); }
+  lignes.slice(-15).forEach((l, i) => { lx.fillStyle = /ERREUR|error/.test(l) ? '#ff8f7a' : /warn/.test(l) ? '#f0c060' : '#c9d1d7'; lx.fillText(l, 24, 92 + i * 31); });
   jour.userData.t.needsUpdate = true;
+  if (/ERREUR/.test(journal[journal.length - 1] || '')) jour.visible = true;
 }
 window.onJournal = drawLog; drawLog();
 
 /* ---------------- Labos et menus ---------------- */
 const LABS = {}; let cur = null, nomCur = '';
-const btnMenu = grille({cols: 1, rows: 1, w: 0.17, h: 0.055, parent: fixes, fixe: true, cells: [{t: 'Changer de labo', c: '#7a4b2a', down: () => ouvrirMenu3D()}]});
+const btnMenu = grille({cols: 1, rows: 1, w: 0.17, h: 0.055, pw: 300, ph: 96, parent: fixes, fixe: true, cells: [{t: 'Menu', down: () => ouvrirMenu3D()}]});
 let menu3D = null;
 function ouvrirMenu3D() {
   fermerMenu3D();
   const noms = Object.keys(LABS);
-  menu3D = grille({cols: 1, rows: noms.length + 1, w: 0.42, h: 0.1 * (noms.length + 1) + 0.07, parent: fixes, fixe: true, titre: 'Choisir un labo', pw: 560, ph: 100,
-    cells: [...noms.map(n => ({t: LABS[n].titre, c: n === nomCur ? '#2f6f4f' : '#5b4a3c', down: () => { fermerMenu3D(); charger(n); }})), {t: 'Fermer', c: '#8a3b12', down: () => fermerMenu3D()}]});
-  const cam = renderer.xr.isPresenting ? renderer.xr.getCamera(camera) : camera;
+  menu3D = grille({cols: 1, rows: noms.length + 2, w: 0.42, h: 0.082 * (noms.length + 2) + 0.05, parent: fixes, fixe: true, titre: 'Labos', pw: 560, ph: 100,
+    cells: [...noms.map(n => ({t: LABS[n].titre, on: () => n === nomCur, down: () => { fermerMenu3D(); charger(n); }})),
+      {t: jour.visible ? 'Masquer le journal' : 'Afficher le journal', down: () => { jour.visible = !jour.visible; fermerMenu3D(); }},
+      {t: 'Fermer', down: () => fermerMenu3D()}]});
+  const cam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
   const p = new T.Vector3(), d = new T.Vector3();
   cam.getWorldPosition(p); cam.getWorldDirection(d); d.y = 0; d.normalize();
   const pos = p.clone().addScaledVector(d, 0.75); pos.y = p.y - 0.12;
@@ -394,7 +419,7 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (LAB
 const API = {
   T, scene, renderer, camera, monde, fixes, fr,
   get labG() { return labG; },
-  std, verre, chrome, bois, add, tex, lathe, imprime, tube, cible, grille, panneau,
+  std, verre, chrome, bois, metal, ombre, grain, add, tex, lathe, imprime, tube, cible, grille, panneau, UI,
   placer(o, x, y, z, ry = 0, rx = 0) { o.position.set(x, y, z); o.rotation.set(rx, ry, 0); return o; },
   placerMenu(x, y, z, ry = 0, rx = 0) { API.placer(btnMenu, x, y, z, ry, rx); },
   placerJournal(x, y, z, ry = 0) { API.placer(jour, x, y, z, ry); },
