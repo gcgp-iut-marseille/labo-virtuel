@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP5 Solubilité – Paillasse virtuelle</title>
+<style>
+:root{--bleu:#2980b9;--fonce:#1f2d3a;--gris:#eef2f5;--bord:#cfd8e3;--ok:#1e8449;--ko:#c0392b;--warn:#d68910;--violet:#7d1f74;--bg:#f7f9fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--fonce);font-size:15px;line-height:1.45}
+header{background:var(--fonce);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .who{margin-left:auto;font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;padding:8px 12px 0;background:#dfe7ee;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+nav button{border:none;background:#c9d6e2;color:var(--fonce);padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px}
+nav button.on{background:var(--bg);font-weight:600}
+nav button.done::after{content:" ✔";color:var(--ok)}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{color:var(--bleu);margin:0 0 10px;font-size:20px}
+h3{margin:12px 0 8px;font-size:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.col{flex:1 1 320px;min-width:0}
+.btn{border:1px solid var(--bleu);background:var(--bleu);color:#fff;padding:8px 12px;border-radius:7px;cursor:pointer;font-size:14px;margin:3px 4px 3px 0}
+.btn.sec{background:#fff;color:var(--bleu)}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.step{display:block;width:100%;text-align:left;background:#fff;color:var(--fonce);border:1px solid var(--bord)}
+.step:hover:not(:disabled){border-color:var(--bleu);background:#f2f8fc}
+.msg{padding:9px 12px;border-radius:7px;margin:8px 0;font-size:14px}
+.msg.ok{background:#e8f6ee;border-left:4px solid var(--ok)}
+.msg.ko{background:#fdecea;border-left:4px solid var(--ko)}
+.msg.info{background:#eaf2f8;border-left:4px solid var(--bleu)}
+.msg.warn{background:#fef5e7;border-left:4px solid var(--warn)}
+.log{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.log li{padding:4px 0 4px 22px;position:relative}
+.log li::before{content:"✔";position:absolute;left:2px;color:var(--ok)}
+.display{font-family:"Consolas","DejaVu Sans Mono",monospace;background:#16232e;color:#7CFC9A;font-size:30px;padding:10px 16px;border-radius:8px;text-align:right;letter-spacing:1px;min-width:190px;display:inline-block}
+.display small{font-size:14px;color:#9fb3c8;margin-left:6px}
+.epi{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.epi label{border:2px solid var(--bord);border-radius:9px;padding:10px;cursor:pointer;display:flex;gap:8px;align-items:center;background:#fff;font-size:14px}
+.epi input{transform:scale(1.2)}
+.epi label.sel{border-color:var(--bleu);background:#f2f8fc}
+.big{font-size:28px}
+table.pts{border-collapse:collapse;width:100%;font-size:14px}
+table.pts th,table.pts td{border:1px solid var(--bord);padding:4px 8px;text-align:right}
+table.pts th{background:var(--gris)}
+.scroll{max-height:290px;overflow:auto}
+canvas{width:100%;background:#fff;border:1px solid var(--bord);border-radius:8px}
+.carnet td{padding:6px 6px;vertical-align:middle}
+.carnet input[type=text]{width:130px;padding:6px;border:1px solid var(--bord);border-radius:6px;font-size:14px}
+.carnet .res{font-size:13px}
+input.txt,textarea{padding:7px;border:1px solid var(--bord);border-radius:6px;font-size:14px;width:100%;font-family:inherit}
+.q{border:1px solid var(--bord);border-radius:8px;padding:10px 12px;margin:10px 0}
+.q label{display:block;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label.good{background:#e8f6ee}.q label.bad{background:#fdecea}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;background:var(--gris);font-size:12px;margin-left:6px}
+.svgwrap{display:flex;justify-content:center;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.choice label{display:inline-block;margin-right:14px;cursor:pointer}
+.hide{display:none}
+footer{text-align:center;font-size:12px;color:#7f8c8d;padding:14px}
+@media print{
+ header,nav,.noprint,footer{display:none!important}
+ body{background:#fff}
+ .card{border:none;padding:0}
+ section{display:none!important}
+ section.printme{display:block!important}
+ #printzone{display:block!important}
+}
+</style>
+
+<style>
+.grp{border:1px solid var(--bord);border-radius:8px;padding:8px 10px;margin:8px 0}
+.grp b{display:block;margin-bottom:4px;font-size:13px;color:#567}
+table.tab{border-collapse:collapse;font-size:13px}
+table.tab td,table.tab th{border:1px solid var(--bord);padding:3px 8px;text-align:right}
+table.tab th{background:var(--gris)}
+</style>
+</head>
+<body>
+<header>
+ <h1>TP5 – Solubilité et produit de solubilité · Paillasse virtuelle</h1>
+ <span class="pill" style="background:#2980b9;color:#fff">BUT1 GCGP – IUT d'Aix-Marseille</span>
+ <span class="who" id="who">Non identifié</span>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="s0" class="card">
+ <h2>Accueil</h2>
+ <p>Vous allez réaliser le TP5 sur une paillasse virtuelle : solubilité du chlorure de potassium de la température ambiante à 60 °C, solubilité et produit de solubilité de l'hydroxyde de calcium, effet d'un acide. Les valeurs mesurées dépendent de <b>vos</b> gestes et de <b>votre</b> nom.</p>
+ <div class="row">
+  <div class="col"><label>Nom et prénom<br><input class="txt" id="nom" placeholder="DUPONT Marie"></label></div>
+  <div class="col"><label>Groupe de TP<br><input class="txt" id="grp" placeholder="TP1"></label></div>
+ </div>
+ <p class="noprint"><button class="btn" id="go">Commencer</button></p>
+ <div id="m0"></div>
+ <div class="msg info">Déroulé : <b>1</b> Vestiaire → <b>2</b> Pesées et dissolution → <b>3</b> Paliers de température → <b>4</b> Pesée finale et refroidissement → <b>5</b> Solution de Ca(OH)<sub>2</sub> → <b>6</b> Dosage du filtrat → <b>7</b> Ajout d'acide → <b>8</b> Carnet → <b>9</b> Quiz → <b>10</b> Fin de séance. La progression n'est pas enregistrée : allez au bout en une fois, puis imprimez votre carnet en PDF : il est à déposer avec votre rendu.</div>
+</section>
+
+<section id="s1" class="card hide">
+ <h2>1. Vestiaire : équipements de protection</h2>
+ <p>Vous allez utiliser un bain-marie à 60 °C, de l'hydroxyde de calcium (corrosif pour les yeux) et de l'acide chlorhydrique à 2 mol/L. Sélectionnez <b>uniquement</b> les équipements et précautions nécessaires.</p>
+ <div class="epi" id="epi"></div>
+ <p class="noprint"><button class="btn" id="epiok">Entrer dans la salle de TP</button></p>
+ <div id="m1"></div>
+</section>
+
+<section id="s2" class="card hide">
+ <h2>2. Pesées et dissolution des premiers 30 g de KCl</h2>
+ <div class="msg info">Données : M(KCl) = 74,55 g/mol ; ρ(KCl) = 1,98 g/mL. Balance à 0,01 g.</div>
+ <div class="row"><div class="col" style="flex:0 1 300px"><svg id="kb" width="280" height="300" viewBox="0 0 280 300"></svg></div>
+  <div class="col">
+   <p>Balance : <span class="display" id="bal">—</span> &nbsp; Thermomètre : <span class="display" id="thm" style="min-width:120px">—</span></p>
+   <div id="k2a"><p class="noprint"><button class="btn small" id="pv">Peser le bécher vide</button></p>
+    <p class="noprint">Verser l'eau distillée (pissette) : <button class="btn small" data-w="10">+ 10 g</button><button class="btn small" data-w="1">+ 1 g</button><button class="btn small" data-w="0.1">+ quelques gouttes</button><button class="btn small sec" id="wm">− retirer un peu (pipette Pasteur)</button></p>
+    <p class="noprint"><button class="btn" id="wok">Valider la pesée de l'eau (≈ 100 g)</button></p></div>
+   <div id="k2b" class="hide"><p class="noprint"><button class="btn" id="k30">Ajouter 30 g de KCl pesés et agiter</button></p></div>
+   <div id="m2"></div><div id="a2"></div></div></div>
+</section>
+
+<section id="s3" class="card hide">
+ <h2>3. Paliers de température</h2>
+ <p>À chaque palier, ajoutez des masses pesées de KCl <b>de plus en plus faibles</b> : chaque ajout est suivi de 5 minutes d'agitation. Le palier est atteint quand quelques cristaux persistent ; notez-le, puis passez au palier suivant.</p>
+ <div class="row"><div class="col" style="flex:0 1 300px"><svg id="kb3" width="280" height="300" viewBox="0 0 280 300"></svg></div>
+  <div class="col">
+   <p>Consigne du bain : <span class="display" id="cons" style="min-width:120px">—</span> &nbsp; Thermomètre : <span class="display" id="thm3" style="min-width:120px">—</span></p>
+   <p class="noprint">Ajouter du KCl : <button class="btn small" data-k="2">≈ 2 g</button><button class="btn small" data-k="1">≈ 1 g</button><button class="btn small" data-k="0.5">≈ 0,5 g</button><button class="btn small" data-k="0.2">≈ 0,2 g</button></p>
+   <p class="noprint"><button class="btn" id="note">📝 Noter le palier (cristaux persistants)</button> <button class="btn sec" id="next">Palier suivant ⟶</button></p>
+   <div id="m3"></div></div>
+  <div class="col" style="flex:0 1 330px"><h3>Relevés</h3><table class="pts" id="ptab"><thead><tr><th>Palier</th><th>θ (°C)</th><th>Masse cumulée (g)</th><th>Dernier ajout (g)</th></tr></thead><tbody></tbody></table>
+   <p class="small">Ajouts du palier en cours : <span id="adds">—</span></p></div></div>
+</section>
+
+<section id="s4" class="card hide">
+ <h2>4. Pesée finale et refroidissement</h2>
+ <div class="row"><div class="col" style="flex:0 1 300px"><svg id="kb4" width="280" height="300" viewBox="0 0 280 300"></svg></div>
+  <div class="col"><p>Balance : <span class="display" id="bal4">—</span> &nbsp; Thermomètre : <span class="display" id="thm4" style="min-width:120px">—</span></p>
+   <p class="noprint"><button class="btn" id="pf">Peser le bécher et son contenu</button> <button class="btn sec" id="cool">Sortir du bain et laisser refroidir</button></p>
+   <div id="m4"></div><div id="a4"></div></div></div>
+</section>
+
+<section id="s5" class="card hide">
+ <h2>5. Solution saturée d'hydroxyde de calcium</h2>
+ <p>Pesez environ 0,3 g d'hydroxyde de calcium, puis glissez les opérations sur la paillasse (ou cliquez dessus) <b>dans l'ordre</b>.</p>
+ <p>Balance : <span class="display" id="bal5">0,000<small>g</small></span> <span class="noprint">Spatule : <button class="btn small" data-c="0.05">+ 0,05 g</button><button class="btn small" data-c="0.01">+ 0,01 g</button> <button class="btn sec small" id="cvid">Vider la nacelle</button> <button class="btn small" id="cok">Valider la pesée</button></span></p>
+ <div id="m5a"></div><div id="pc"></div>
+</section>
+
+<section id="s6" class="card hide">
+ <h2>6. Dosage du filtrat par l'acide chlorhydrique</h2>
+ <div class="msg info">Burette : acide chlorhydrique à c<sub>a</sub> = 0,1000 mol/L. Réalisez deux essais concordants (écart ≤ 0,10 mL).</div>
+ <div id="pd"></div>
+ <div id="dz" class="hide"><div class="row"><div class="col" style="flex:0 1 250px"><svg id="ds" width="230" height="330" viewBox="0 0 230 330"></svg></div>
+  <div class="col"><p>Lecture burette : <span class="display" style="font-size:24px;min-width:140px" id="dvb">0,00<small>mL</small></span> <span class="pill" id="ess">Essai 1</span></p>
+   <p class="noprint">Verser : <button class="btn small" data-d="1">+ 1,00 mL</button><button class="btn small" data-d="0.5">+ 0,50 mL</button><button class="btn small" data-d="0.1">+ 0,10 mL</button><button class="btn small" data-d="0.05">+ 1 goutte</button></p>
+   <p class="noprint"><button class="btn" id="dnote">📝 Noter le volume équivalent</button> <button class="btn sec" id="dnew">Recommencer l'essai</button></p>
+   <div id="m6"></div><p>Essais notés : <span id="dlist">—</span></p></div></div></div>
+</section>
+
+<section id="s7" class="card hide">
+ <h2>7. Ajout d'acide à une suspension d'hydroxyde de calcium</h2>
+ <div id="pa"></div>
+ <div id="az" class="hide"><div class="row"><div class="col" style="flex:0 1 300px"><svg id="as" width="280" height="300" viewBox="0 0 280 300"></svg></div>
+  <div class="col"><p>Acide chlorhydrique à 2 mol/L ajouté (pipette graduée) : <span class="display" id="ava" style="min-width:140px">0,0<small>mL</small></span></p>
+   <p class="noprint"><button class="btn small" data-a="1">+ 1,0 mL</button><button class="btn small" data-a="0.5">+ 0,5 mL</button><button class="btn small" data-a="0.1">+ 0,1 mL</button> <button class="btn" id="aok">La suspension est limpide : noter le volume</button></p>
+   <div id="m7"></div><div id="a7"></div></div></div></div>
+</section>
+
+<section id="s8" class="card hide printme">
+ <h2>8. Carnet de calculs</h2>
+ <div id="printzone"></div>
+ <p class="noprint">Saisissez vos résultats (virgule ou point acceptés), puis vérifiez. La vérification indique seulement si votre résultat est cohérent avec <b>vos</b> mesures. Masse dissoute à un palier : masse cumulée moins la moitié du dernier ajout.</p>
+ <table class="carnet" id="carnet"></table>
+ <h3>Interprétation</h3>
+ <textarea id="interp" rows="4" placeholder="Évolution de la solubilité avec la température, lien avec la baisse de température à la dissolution, effet de l'évaporation, rôle de l'acide…"></textarea>
+ <p class="noprint"><button class="btn" id="verif">✓ Vérifier mes calculs</button> <button class="btn sec" id="print">🖨️ Imprimer / exporter en PDF</button></p>
+ <div id="m8"></div>
+</section>
+
+<section id="s9" class="card hide">
+ <h2>9. Quiz <span class="pill" id="score">0 / 8</span></h2>
+ <div id="quiz"></div>
+</section>
+
+<section id="s10" class="card hide">
+ <h2>10. Fin de séance</h2>
+ <p>Sélectionnez les opérations de rangement correctes, puis validez.</p>
+ <div id="fin" class="epi"></div>
+ <p class="noprint"><button class="btn" id="finok">Valider la fin de séance</button></p>
+ <div id="m10"></div>
+</section>
+</main>
+<footer>TP5 Solubilité et produit de solubilité – paillasse virtuelle · BUT1 GCGP · IUT d'Aix-Marseille · 2026-2027</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fr = (x, n) => x.toFixed(n).replace(".", ",");
+const num = s => parseFloat(String(s).replace(",", ".").replace(/\s/g, ""));
+const msg = (el, t, cls) => { $(el).innerHTML = `<div class="msg ${cls}">${t}</div>`; };
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rnd = Math.random;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- procédure ordonnée (générique)
+function procedure(host, steps, wrong, fin){
+  const el = $(host); let k = 0; const order = steps.map((s,i)=>i).sort(()=>rnd()-0.5);
+  el.innerHTML = `<ul class="log" id="${host}l"></ul><div id="${host}b"></div><div id="${host}m"></div>`;
+  const draw = () => { $(host+"b").innerHTML = order.filter(i=>i>=k).map(i=>`<button class="btn step" data-i="${i}">${steps[i].t}</button>`).join(""); $(host+"b").querySelectorAll("button").forEach(b=>b.onclick=()=>click(+b.dataset.i)); };
+  const click = i => { if (i !== k) { msg(host+"m", wrong(k, i), "ko"); return; } const st = steps[i]; if (st.q) { ask(st, () => ok(i)); return; } ok(i); };
+  const ok = i => { $(host+"l").insertAdjacentHTML("beforeend", `<li>${steps[i].t}</li>`); $(host+"m").innerHTML = steps[i].why ? `<div class="msg info">${steps[i].why}</div>` : ""; k++; if (k === steps.length) { $(host+"b").innerHTML = ""; fin(); } else draw(); };
+  const ask = (st, cb) => { $(host+"b").innerHTML = `<div class="q"><b>${st.q}</b>${st.c.map((c,j)=>[c,j]).sort(()=>Math.random()-0.5).map(([c,j])=>`<label><input type="radio" name="${host}q" value="${j}"> ${c}</label>`).join("")}<button class="btn small" id="${host}qv">Valider</button></div>`;
+    $(host+"qv").onclick = () => { const r = el.querySelector(`input[name=${host}q]:checked`); if (!r) return; if (+r.value === st.g) cb(); else msg(host+"m", st.fb, "ko"); }; };
+  draw();
+}
+const gen = msgs => k => msgs[k] || "Ce n'est pas encore le moment.";
+
+// ---------- modèle
+const TH = [0,10,20,30,40,50,60,70], SK = [28.0,31.2,34.2,37.2,40.1,42.6,45.8,48.3];
+const sKCl = t => { for (let i = 1; i < TH.length; i++) if (t <= TH[i]) return SK[i-1] + (SK[i]-SK[i-1]) * (t-TH[i-1]) / (TH[i]-TH[i-1]); return SK[SK.length-1]; };
+const MK = 74.55, MC = 74.09, RHO = 1.98;
+const r2 = (x, s) => Math.round(x / s) * s;
+const S = { nom:"", grp:"", done:Array(11).fill(false), mb:0, gross:0, mw:0, ta:21, dT:4.5, M:0, adds:[], pal:0, ev:0, evf:1, theta:21, PAL:[], noted:false, mf:null, cooled:false,
+  sC:0.021, mC:0, mCw:0, Ve:[], mA:0, VA:0, VAn:null, busy:false };
+const PALT = () => [S.ta, 30, 40, 50, 60];
+const EVINC = [0, 0.3, 0.5, 0.8, 1.2];
+const water = () => S.mw - S.ev;
+const sat = () => sKCl(S.theta) * water() / 100;
+const crystals = () => S.M > sat() + 1e-9;
+
+// ---------- navigation
+const TABS = ["Accueil","1 Vestiaire","2 Dissolution","3 Paliers","4 Refroidissement","5 Ca(OH)₂","6 Dosage","7 Ajout d'acide","8 Carnet","9 Quiz","10 Fin"];
+let cur = 0;
+function buildNav(){ $("nav").innerHTML = TABS.map((t,i)=>`<button data-i="${i}" class="${i===cur?"on":""} ${S.done[i]&&i>0?"done":""}" ${unlocked(i)?"":"disabled"}>${t}</button>`).join(""); $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>show(+b.dataset.i)); }
+function unlocked(i){ if(i===0) return true; if(!S.nom) return false; const need = i>=9 ? 7 : i-1; for(let k=1;k<=need;k++) if(!S.done[k]) return false; return true; }
+function show(i){ cur=i; for(let k=0;k<11;k++) $("s"+k).classList.toggle("hide",k!==i); buildNav(); window.scrollTo(0,0);
+  if (i===2) draw2(); if (i===3) enter3(); if (i===4) draw4(); if (i===6) drawD(); if (i===8) buildCarnet(); }
+function finish(i){ S.done[i]=true; buildNav(); }
+window.addEventListener("beforeunload", e => { if (window.DEMO || !S.nom) return; e.preventDefault(); e.returnValue = ""; });
+function tropArrondi(s, ref){ const t = String(s).trim().replace(",", ".").replace(/\s/g, ""), m = t.match(/^[-+]?\d*(?:\.(\d*))?(?:e([-+]?\d+))?$/i);
+  if (!m || !/\d/.test(t)) return false; const unit = Math.pow(10, +(m[2] || 0) - (m[1] || "").length); return Math.abs(parseFloat(t) - ref) <= 0.5 * unit * 1.001; }
+$("go").onclick = () => { const n = $("nom").value.trim(); if (n.length < 3) { msg("m0","Saisissez votre nom et votre prénom.","ko"); return; }
+  S.nom = n; S.grp = $("grp").value.trim(); rnd = mulberry(hash(n.toUpperCase()));
+  S.mb = r2(100 + 12 * rnd(), 0.01); S.ta = r2(19.5 + 3.5 * rnd(), 0.1); S.dT = 3.5 + 2 * rnd(); S.evf = 0.8 + 0.5 * rnd(); S.sC = 0.0195 + 0.003 * rnd(); S.theta = S.ta;
+  $("who").textContent = n + (S.grp ? " · " + S.grp : ""); S.done[0] = true; show(1); };
+
+// petite question intégrée
+function ask(host, q, choices, good, fb, cb){
+  const order = choices.map((c,i)=>i).sort(()=>rnd()-0.5);
+  $(host).innerHTML = `<div class="q"><b>${q}</b>${order.map(j=>`<label><input type="radio" name="${host}r" value="${j}"> ${choices[j]}</label>`).join("")}<button class="btn small" id="${host}v">Valider</button><div id="${host}f"></div></div>`;
+  $(host+"v").onclick = () => { const r = document.querySelector(`input[name=${host}r]:checked`); if (!r) return;
+    if (+r.value === good) { $(host).innerHTML = `<div class="msg ok">${fb}</div>`; cb && cb(); } else $(host+"f").innerHTML = `<div class="msg ko">Non. Réfléchissez de nouveau.</div>`; };
+}
+
+// ---------- dessin du bécher au bain-marie
+function beaker(id, o){
+  const T = o.T == null ? 20 : o.T, k = Math.max(0, Math.min(1, (T - 15) / 50)), bath = `rgb(${Math.round(170+80*k)},${Math.round(210-60*k)},${Math.round(240-150*k)})`;
+  const lvl = o.level == null ? 150 : o.level, n = o.cr || 0;
+  let cr = ""; for (let i = 0; i < n; i++) { const x = 92 + ((i * 37) % 96), y = 268 - ((i * 13) % 9) - Math.floor(i / 12) * 6; cr += `<rect x="${x}" y="${y}" width="6" height="6" fill="#fff" stroke="#9aa" transform="rotate(${(i*29)%90} ${x+3} ${y+3})"/>`; }
+  const liq = o.liq || "rgba(225,240,250,0.85)";
+  $(id).innerHTML = (o.bath === false ? "" : `<rect x="20" y="130" width="240" height="160" rx="6" fill="${bath}" stroke="#567"/><text x="30" y="285" font-size="11" fill="#345">bain-marie</text>`) +
+   `<path d="M 80 70 L 80 270 Q 80 280 90 280 L 190 280 Q 200 280 200 270 L 200 70" fill="none" stroke="#456" stroke-width="2.5"/>` +
+   (o.empty ? "" : `<path d="M 81.5 ${lvl} L 81.5 270 Q 81.5 278.5 90 278.5 L 190 278.5 Q 198.5 278.5 198.5 270 L 198.5 ${lvl} Z" fill="${liq}"/>`) + cr +
+   (o.therm === false ? "" : `<rect x="165" y="20" width="8" height="240" rx="4" fill="#f4f8fb" stroke="#567"/><circle cx="169" cy="262" r="8" fill="#c0392b"/><rect x="167" y="${250 - 2.2*T}" width="4" height="${2.2*T + 10}" fill="#c0392b"/>`) +
+   (o.glass ? `<ellipse cx="140" cy="66" rx="70" ry="6" fill="rgba(200,220,235,0.6)" stroke="#89a"/>` : "") +
+   (o.label ? `<text x="140" y="298" font-size="11" text-anchor="middle" fill="#345">${o.label}</text>` : "");
+}
+const dispM = (id, m, n=2) => { $(id).innerHTML = fr(m, n) + "<small>g</small>"; };
+const dispT = (id, t) => { $(id).innerHTML = fr(t, 1) + "<small>°C</small>"; };
+
+// ---------- 1 EPI
+const EPI = [["🥼","Blouse en coton fermée",1],["🥽","Lunettes de sécurité",1],["🧤","Gants nitrile pour l'hydroxyde de calcium et l'acide",1],["🧪","Pipeter avec une propipette, jamais à la bouche",1],
+ ["🕶️","Lunettes de soleil",0],["🩴","Sandales",0],["🍳","Gants de cuisine pour plonger les mains dans le bain",0],["😷","Masque à cartouche",0],["👅","Goûter le KCl pour vérifier qu'il est salé",0],["🎧","Casque audio",0]];
+$("epi").innerHTML = EPI.map((e,i)=>`<label id="e${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("epi").querySelectorAll("input").forEach(c=>c.onchange=()=>$("e"+c.dataset.i).classList.toggle("sel",c.checked));
+$("epiok").onclick = () => { const sel = [...$("epi").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = EPI.filter((e,i)=>e[2]&&!sel.includes(i)).map(e=>e[1]), trop = sel.filter(i=>!EPI[i][2]).map(i=>EPI[i][1]);
+  if (!manque.length && !trop.length) { msg("m1","Tenue conforme. L'hydroxyde de calcium et l'acide chlorhydrique sont corrosifs : lunettes et gants en permanence.","ok"); finish(1); setTimeout(()=>show(2),900); return; }
+  msg("m1",(manque.length?"Il manque : <b>"+manque.join(", ")+"</b>. ":"")+(trop.length?"Inutile ou dangereux : <b>"+trop.join(", ")+"</b>.":""),"ko"); };
+
+// ---------- 2 pesées et dissolution
+let st2 = 0, T2 = null;
+function draw2(){ const w = S.gross ? S.gross - S.mb : 0;
+  beaker("kb", { T: T2 == null ? S.ta : T2, empty: !S.gross || w <= 0, level: 270 - 1.15 * Math.min(w + S.M / 2, 130), cr: 0, label: st2 >= 2 ? "bécher au bain-marie" : "bécher sur la balance", bath: st2 >= 2 });
+  if (T2 != null) dispT("thm", T2); }
+$("pv").onclick = () => { if (st2) return; st2 = 1; S.gross = S.mb; dispM("bal", S.gross); msg("m2","Bécher vide pesé : notez la masse affichée. Versez maintenant environ 100 g d'eau distillée.","info"); draw2(); };
+document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { if (st2 !== 1) { msg("m2", "Pesez d'abord le bécher vide.", "ko"); return; }
+  const d = +b.dataset.w, a = d === 10 ? 10 + 0.3 * gauss() : d === 1 ? 1 + 0.08 * gauss() : 0.05 + 0.1 * rnd(); S.gross = r2(S.gross + a, 0.01); dispM("bal", S.gross); draw2(); });
+$("wm").onclick = () => { if (st2 !== 1) { msg("m2", "Pesez d'abord le bécher vide.", "ko"); return; }
+  S.gross = Math.max(S.mb, r2(S.gross - (0.3 + 0.4 * rnd()), 0.01)); dispM("bal", S.gross); draw2(); $("m2").innerHTML = ""; };
+$("wok").onclick = () => { if (st2 !== 1) return; const w = S.gross - S.mb;
+  if (w < 99.0 || w > 101.0) { msg("m2", `Masse d'eau : ${fr(w,2)} g. Ajustez entre 99 et 101 g (gouttes de pissette pour finir, ou retirez l'excès à la pipette Pasteur).`, "ko"); return; }
+  S.mw = r2(w, 0.01); st2 = 2; T2 = S.ta; $("k2a").classList.add("hide"); $("k2b").classList.remove("hide");
+  msg("m2", `Masse d'eau : ${fr(S.mw,2)} g (masse affichée − masse du bécher vide). Le bécher est placé au bain-marie réglé à la température ambiante, avec un thermomètre.`, "ok"); draw2(); };
+$("k30").onclick = () => { if (st2 !== 2) return; st2 = 3; const a = r2(30 + 0.04 * gauss(), 0.01); S.M = a; S.adds = [a];
+  msg("m2", `${fr(a,2)} g de KCl ajoutés, agitation… Observez le thermomètre.`, "info"); const t0 = performance.now();
+  const step = t => { const u = (t - t0) / 6000; T2 = u < 0.3 ? S.ta - S.dT * Math.sin(u / 0.3 * Math.PI / 2) : S.ta - S.dT * Math.exp(-(u - 0.3) * 5); dispT("thm", T2); draw2();
+    if (u < 1) requestAnimationFrame(step); else { T2 = S.ta; dispT("thm", T2); draw2(); msg("m2", `Tout le solide est dissous. La température est descendue à ${fr(S.ta - S.dT,1)} °C, puis elle est revenue à ${fr(S.ta,1)} °C.`, "ok");
+      ask("a2", "Comment qualifie-t-on cette dissolution ?", ["Endothermique : elle absorbe de la chaleur, la solution se refroidit", "Exothermique : elle libère de la chaleur", "Athermique : la baisse est due au thermomètre"], 0,
+        "Exact : la dissolution du KCl est endothermique. On attend le retour à la température du bain avant de poursuivre, car la solubilité dépend de la température.", () => { finish(2); setTimeout(() => show(3), 1500); }); } };
+  requestAnimationFrame(step); };
+
+// ---------- 3 paliers
+let T3 = null;
+function enter3(){ if (T3 == null) { S.pal = 0; S.theta = S.ta; S.adds = S.adds.slice(); T3 = S.theta; } draw3(); }
+function draw3(){ const ex = Math.max(0, S.M - sat());
+  beaker("kb3", { T: T3, level: 270 - 1.15 * Math.min(water() + S.M / 2, 130), cr: Math.min(40, Math.ceil(ex / 0.05)), glass: true, label: "bécher au bain-marie" });
+  $("cons").innerHTML = S.pal === 0 ? "amb." : S.pal * 10 + 20 + "<small>°C</small>"; dispT("thm3", T3);
+  $("adds").textContent = S.adds.length ? S.adds.map(a => fr(a,2)).join(" ; ") + " g" : "—";
+  $("ptab").querySelector("tbody").innerHTML = S.PAL.map((p,i) => `<tr><td>${i+1}</td><td>${fr(p.t,1)}</td><td>${fr(p.M,2)}</td><td>${fr(p.last,2)}</td></tr>`).join(""); }
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (S.busy) return;
+  if (S.noted) { msg("m3", "Ce palier est noté : passez au palier suivant.", "warn"); return; }
+  if (crystals()) { msg("m3", "Des cristaux persistent déjà : notez le palier.", "warn"); return; }
+  const d = +b.dataset.k, a = r2(d + (d < 1 ? 0.012 : 0.02) * gauss(), 0.01); S.M += a; S.adds.push(a); S.busy = true;
+  msg("m3", `Ajout de ${fr(a,2)} g, agitation 5 minutes…`, "info"); draw3();
+  setTimeout(() => { S.busy = false; draw3();
+    if (crystals()) msg("m3", "Quelques cristaux persistent après 5 minutes d'agitation : la solution est saturée. Notez le palier." + (a > 0.6 ? " Votre dernier ajout était gros : l'incertitude sur la masse dissoute est grande. Réduisez les ajouts à l'approche de la saturation." : ""), a > 0.6 ? "warn" : "ok");
+    else msg("m3", "Tout est dissous.", "info"); }, 700); });
+$("note").onclick = () => { if (S.busy || S.noted) return; if (!crystals()) { msg("m3", "La solution n'est pas saturée : aucun cristal ne persiste.", "ko"); return; }
+  S.PAL.push({ t: T3, M: S.M, last: S.adds[S.adds.length - 1] }); S.noted = true; draw3();
+  msg("m3", `Palier ${S.PAL.length} noté : θ = ${fr(T3,1)} °C, masse cumulée ${fr(S.M,2)} g.` + (S.PAL.length === 5 ? " Dernier palier : passez à la pesée finale." : ""), "ok"); };
+$("next").onclick = () => { if (S.busy) return; if (!S.noted) { msg("m3", "Notez d'abord le palier en cours.", "ko"); return; }
+  if (S.pal === 4) { finish(3); show(4); return; }
+  S.pal++; S.ev += EVINC[S.pal] * S.evf; S.noted = false; S.adds = []; const T0 = T3, T1 = r2(PALT()[S.pal] + 0.3 * gauss(), 0.1), t0 = performance.now(); S.busy = true;
+  msg("m3", `Consigne du bain réglée à ${PALT()[S.pal]} °C : chauffage…`, "info");
+  const step = t => { const u = Math.min(1, (t - t0) / 2500); T3 = T0 + (T1 - T0) * u; S.theta = T3; draw3();
+    if (u < 1) requestAnimationFrame(step); else { S.busy = false; S.theta = T1; T3 = T1; draw3(); msg("m3", crystals() ? "La température est stable." : "La température est stable : les cristaux se sont dissous. Reprenez les ajouts.", "info"); } };
+  requestAnimationFrame(step); };
+
+// ---------- 4 pesée finale et refroidissement
+let T4 = null, cr4 = 0;
+function draw4(){ if (T4 == null) T4 = S.theta; beaker("kb4", { T: T4, level: 270 - 1.15 * Math.min(water() + S.M / 2, 130), cr: cr4, bath: !S.cooled, label: S.cooled ? "bécher sur la paillasse" : "bécher au bain-marie" }); dispT("thm4", T4); }
+$("pf").onclick = () => { if (S.mf != null) return; S.ev += 0.4 * S.evf; S.mf = r2(S.mb + S.mw + S.M - S.ev, 0.01); dispM("bal4", S.mf);
+  msg("m4", "Bécher et contenu pesés : notez la masse. Sortez ensuite le bécher du bain-marie.", "info"); };
+$("cool").onclick = () => { if (S.mf == null) { msg("m4", "Pesez d'abord le bécher et son contenu.", "ko"); return; } if (S.cooled) return; S.cooled = true;
+  const T0 = T4, t0 = performance.now(); msg("m4", "Refroidissement (accéléré)…", "info");
+  const step = t => { const u = Math.min(1, (t - t0) / 4000); T4 = S.ta + (T0 - S.ta) * Math.exp(-4 * u); S.theta = T4; cr4 = Math.min(60, Math.ceil(Math.max(0, S.M - sat()) / 0.2)); draw4();
+    if (u < 1) requestAnimationFrame(step); else { msg("m4", `De nombreux cristaux sont apparus : environ ${fr(Math.max(0, S.M - sat()),1)} g de KCl ont cristallisé.`, "ok");
+      ask("a4", "Pourquoi des cristaux apparaissent-ils au refroidissement ?", ["La solubilité du KCl diminue quand la température baisse : la solution devient sursaturée", "L'eau s'évapore en refroidissant", "Le KCl réagit avec l'air"], 0,
+        "Exact : c'est le principe de la cristallisation par refroidissement, opération unitaire du génie chimique.", () => { finish(4); setTimeout(() => show(5), 1500); }); } };
+  requestAnimationFrame(step); };
+
+// ---------- 5 solution saturée de Ca(OH)2
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { if (S.mC) return; const d = +b.dataset.c; S.mCw = Math.max(0, r2(S.mCw + d + d * 0.08 * gauss(), 0.001)); dispM("bal5", S.mCw, 3); });
+$("cvid").onclick = () => { if (S.mC) return; S.mCw = 0; dispM("bal5", 0, 3); };
+const PCA = [
+ {t:"Introduire le solide pesé dans la fiole jaugée de 100 mL (entonnoir)"},
+ {t:"Ajouter l'eau distillée jusqu'au trait de jauge et boucher"},
+ {t:"Agiter énergiquement pendant au moins 3 minutes", q:"La solution obtenue est-elle saturée ?", c:["Oui : 0,3 g dans 100 mL correspond à 0,04 mol/L, plus que la solubilité (environ 0,02 mol/L) ; du solide reste","Non, tout le solide se dissout","On ne peut pas le savoir"], g:0, fb:"Il reste du solide : la solution est saturée, condition pour écrire K<sub>s</sub>."},
+ {t:"Laisser décanter quelques minutes"},
+ {t:"Filtrer le liquide surnageant ; refiltrer si le filtrat n'est pas limpide", q:"Pourquoi le filtrat doit-il être parfaitement limpide ?", c:["Des particules de solide seraient dosées elles aussi : la solubilité serait surestimée","Pour mieux voir la phénolphtaléine","Pour diluer la solution"], g:0, fb:"Le solide en suspension se dissoudrait pendant le dosage."}];
+$("cok").onclick = () => { if (S.mC) return; if (S.mCw < 0.28 || S.mCw > 0.33) { msg("m5a", "Pesez entre 0,28 et 0,33 g.", "ko"); return; }
+  S.mC = S.mCw; msg("m5a", `Masse pesée : ${fr(S.mC,3)} g.`, "ok");
+  procedure("pc", PCA, gen({0:"Introduisez d'abord le solide dans la fiole.",1:"Complétez avec l'eau et bouchez.",2:"Agitez d'abord énergiquement.",3:"Laissez décanter avant de filtrer.",4:"Filtrez le surnageant."}), () => { msg("pcm","Filtrat limpide prêt pour le dosage.","ok"); finish(5); }); };
+
+// ---------- 6 dosage du filtrat
+const D = { V:0, n:1 };
+const VeqC = () => 400 * S.sC;
+const PDS = [
+ {t:"Rincer la burette avec l'acide chlorhydrique, la remplir, chasser la bulle et ajuster le zéro"},
+ {t:"Prélever 20,0 mL de filtrat à la pipette jaugée (propipette) et les verser dans un bécher"},
+ {t:"Ajouter 2 à 3 gouttes de phénolphtaléine", q:"Quelle est la teinte de la solution ?", c:["Rose : le filtrat est basique","Incolore","Jaune"], g:0, fb:"La phénolphtaléine est rose en milieu basique ; l'équivalence est repérée par la disparition du rose."},
+ {t:"Placer le bécher sous la burette avec un barreau aimanté et lancer l'agitation"}];
+procedure("pd", PDS, gen({0:"Préparez d'abord la burette.",1:"Prélevez la prise d'essai.",2:"Ajoutez l'indicateur coloré.",3:"Installez le bécher sous la burette."}), () => { $("dz").classList.remove("hide"); drawD(); });
+function drawD(){ if (!$("ds")) return; const ve = VeqC(), pink = D.V < ve ? Math.min(1, 0.25 + (ve - D.V) / 0.3) : 0;
+  const col = pink ? `rgba(230,60,150,${0.15 + 0.6 * pink})` : "rgba(225,240,250,0.85)", lvl = 40 + 200 * D.V / 25, hB = 30 + 10 * D.V / 25;
+  $("ds").innerHTML = `<rect x="180" y="0" width="7" height="320" fill="#888"/><rect x="120" y="318" width="100" height="10" fill="#666"/><rect x="118" y="30" width="69" height="7" fill="#555"/>
+    <rect x="100" y="20" width="18" height="230" fill="#f4f8fb" stroke="#567"/><rect x="101" y="${lvl}" width="16" height="${250-lvl}" fill="#eef3e0"/>
+    ${Array.from({length:6},(_,i)=>`<line x1="100" x2="110" y1="${40+i*40}" y2="${40+i*40}" stroke="#345"/><text x="78" y="${44+i*40}" font-size="10">${i*5}</text>`).join("")}
+    <polygon points="100,250 118,250 111,262 107,262" fill="#f4f8fb" stroke="#567"/><rect x="104" y="253" width="10" height="4" fill="#c0392b"/>
+    <path d="M 60 270 L 62 318 Q 62 324 68 324 L 150 324 Q 156 324 156 318 L 158 270" fill="none" stroke="#567" stroke-width="2"/>
+    <path d="M 61.6 ${324-hB} L 62 318 Q 62 323 68 323 L 150 323 Q 155 323 155.4 318 L 156 ${324-hB} Z" fill="${col}"/><rect x="92" y="317" width="16" height="4" rx="2" fill="#fff" stroke="#999"/>`;
+  $("dvb").innerHTML = fr(D.V,2) + "<small>mL</small>"; $("ess").textContent = "Essai " + D.n;
+  $("dlist").textContent = S.Ve.length ? S.Ve.map((v,i) => `essai ${i+1} : ${fr(v,2)} mL`).join(" ; ") : "—"; }
+document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { if (D.V + +b.dataset.d > 25.001) { msg("m6","La burette est vide.","warn"); return; } D.V = Math.round((D.V + +b.dataset.d) * 100) / 100; drawD();
+  msg("m6", D.V >= VeqC() ? "La solution est incolore." : "", D.V >= VeqC() ? "info" : "info"); if (D.V < VeqC()) $("m6").innerHTML = ""; });
+$("dnew").onclick = () => { D.V = 0; drawD(); msg("m6", "Nouvelle prise d'essai, burette remplie et zéro ajusté.", "info"); };
+$("dnote").onclick = () => { const ve = VeqC();
+  if (D.V < ve) { msg("m6", "La solution est encore rose : l'équivalence n'est pas atteinte.", "ko"); return; }
+  if (D.V - ve > 0.4) { msg("m6", "Vous avez nettement dépassé l'équivalence : recommencez l'essai en versant goutte à goutte près du virage.", "ko"); return; }
+  S.Ve.push(D.V); D.n++; D.V = 0; drawD();
+  const n = S.Ve.length, ok = n >= 2 && Math.abs(S.Ve[n-1] - S.Ve[n-2]) <= 0.101;
+  if (ok) { msg("m6", `Deux essais concordants : ${fr(S.Ve[n-2],2)} et ${fr(S.Ve[n-1],2)} mL.`, "ok"); S.VeOK = [S.Ve[n-2], S.Ve[n-1]]; finish(6); }
+  else msg("m6", n === 1 ? "Essai noté. Réalisez un second essai (burette remplie, nouvelle prise d'essai)." : "Les deux derniers essais ne sont pas concordants (écart > 0,10 mL) : faites un essai de plus.", n === 1 ? "info" : "warn"); };
+
+// ---------- 7 ajout d'acide
+const PAC = [
+ {t:"Peser environ 0,3 g d'hydroxyde de calcium et l'introduire dans 100 mL d'eau distillée"},
+ {t:"Agiter 3 minutes : la suspension est trouble"},
+ {t:"Ajouter l'acide chlorhydrique à 2 mol/L à la pipette graduée (propipette), en agitant"}];
+const nCa = () => S.mA / MC;
+const solid = () => { const nH = 2 * S.VA / 1000, Vt = (100 + S.VA) / 1000, x = 2 * nCa() - nH - 2 * S.sC * Vt; return Math.max(0, x / (2 * nCa() - 2 * S.sC * 0.1)); };
+procedure("pa", PAC, gen({0:"Préparez d'abord la suspension.",1:"Agitez d'abord la suspension.",2:"Ajoutez l'acide."}), () => { S.mA = r2(0.30 + 0.01 * gauss(), 0.001);
+  msg("pam", `Suspension : ${fr(S.mA,3)} g d'hydroxyde de calcium dans 100 mL d'eau.`, "info"); $("az").classList.remove("hide"); drawA(); });
+function drawA(){ const f = solid(); beaker("as", { bath: false, therm: false, level: 150, liq: `rgba(${Math.round(225+20*f)},${Math.round(240+5*f)},${Math.round(250-5*f)},${0.85})`, cr: Math.ceil(f * 30), label: f > 0 ? "suspension trouble" : "solution limpide" });
+  if (f > 0) $("as").insertAdjacentHTML("beforeend", `<rect x="82" y="152" width="116" height="126" fill="rgba(255,255,255,${0.75*f})"/>`);
+  $("ava").innerHTML = fr(S.VA,1) + "<small>mL</small>"; }
+document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { if (S.VAn != null) return; S.VA = Math.round((S.VA + +b.dataset.a) * 10) / 10; drawA(); $("m7").innerHTML = ""; });
+$("aok").onclick = () => { if (S.VAn != null) return; if (solid() > 0) { msg("m7", "La suspension est encore trouble.", "ko"); return; }
+  const Vc = (nCa() - S.sC * 0.1) * 1000; if (S.VA - Vc > 1.05) { msg("m7", "La suspension est limpide depuis un moment : il fallait noter le volume dès la disparition du trouble. Notez tout de même cette valeur ; le calcul reste valable.", "warn"); }
+  S.VAn = S.VA; msg("m7", `Volume noté : ${fr(S.VA,1)} mL d'acide à 2 mol/L.`, "ok");
+  ask("a7", "Quel est le rôle de l'acide ?", ["Il consomme les ions OH⁻ : l'équilibre de dissolution est déplacé jusqu'à disparition du solide","Il réagit avec les ions Ca²⁺","Il dilue la suspension"], 0,
+    "Exact : la solubilité de Ca(OH)<sub>2</sub> augmente en milieu acide. Tout le calcium est alors en solution.", () => { finish(7); setTimeout(() => show(8), 1200); }); };
+
+// ---------- 8 carnet
+let CARNET = [];
+function buildCarnet(){ if (CARNET.length || !S.done[7]) return;
+  const P = S.PAL, m1 = P[0].M - P[0].last / 2, m5 = P[4].M - P[4].last / 2, ev = S.mb + S.mw + P[4].M - S.mf, c1 = m1 / MK / ((S.mw + m1 / RHO) / 1000), Vm = (S.VeOK[0] + S.VeOK[1]) / 2, oh = 0.1 * Vm / 20, s = oh / 2;
+  CARNET = [
+   ["s à la température ambiante (palier 1)","g/100 g d'eau", m1 / S.mw * 100, 0.01, "s = (masse cumulée − dernier ajout/2)/m(eau) × 100."],
+   ["s à 60 °C (palier 5), avec la masse d'eau initiale","g/100 g d'eau", m5 / S.mw * 100, 0.01, "Même relation au palier 5."],
+   ["Masse d'eau évaporée","g", ev, null, "m(bécher) + m(eau) + m(KCl) − m(finale).", 0.05],
+   ["s à 60 °C corrigée de l'évaporation","g/100 g d'eau", m5 / (S.mw - ev) * 100, 0.01, "On divise par la masse d'eau réellement présente."],
+   ["c(KCl) à la température ambiante","mol/L", c1, 0.015, "c = (m/M)/V avec V ≈ V(eau) + m/ρ, en L."],
+   ["K_s(KCl)","", c1 * c1, 0.03, "K_s = (c/c°)²."],
+   ["V_éq moyen (deux essais concordants)","mL", Vm, 0.005, "Moyenne des deux essais concordants."],
+   ["[OH⁻] dans le filtrat","mol/L", oh, 0.01, "[OH⁻] = c_a V_éq / 20,0."],
+   ["Solubilité de Ca(OH)₂","mol/L", s, 0.01, "s = [OH⁻]/2."],
+   ["K_s(Ca(OH)₂), en 10⁻⁵","× 10⁻⁵", 4 * s * s * s * 1e5, 0.03, "K_s = 4(s/c°)³."],
+   ["[Ca²⁺] après l'ajout d'acide","mol/L", nCa() / ((100 + S.VAn) / 1000), 0.015, "Tout le calcium est en solution dans 100 mL + V(acide)."]];
+  $("carnet").innerHTML = CARNET.map((c,i)=>`<tr><td>${c[0]}</td><td><input type="text" id="c${i}"> ${c[1]}</td><td class="res" id="r${i}"></td></tr>`).join("");
+}
+$("verif").onclick = () => { let ok = 0;
+  CARNET.forEach((c,i) => { const v = num($("c"+i).value); if (isNaN(v)) { $("r"+i).innerHTML = ""; return; }
+    const good = c[3] != null ? Math.abs(v - c[2]) <= c[3] * Math.abs(c[2]) : Math.abs(v - c[2]) <= c[5]; if (good) ok++;
+    $("r"+i).innerHTML = good ? '<span style="color:#1e8449">✔ cohérent avec vos mesures</span>' : tropArrondi($("c"+i).value, c[2]) ? '<span style="color:#c0392b">✘ à revoir</span> – <i>valeur juste mais trop arrondie : gardez au moins 3 chiffres significatifs (2 décimales pour un pH ou un pK<sub>a</sub>).</i>' : `<span style="color:#c0392b">✘ à revoir</span> – <i>${c[4]}</i>`; });
+  msg("m8", `${ok} / ${CARNET.length} résultats cohérents.` + (ok === CARNET.length ? " Bravo ! Imprimez votre carnet en PDF : il est à déposer avec votre rendu." : ""), ok === CARNET.length ? "ok" : "info");
+  if (ok === CARNET.length) finish(8); };
+function chartS(cv){ const g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 60, R = 30, Tp = 18, Bm = 44, X = t => L + (W-L-R) * (t - 15) / 50, Y = s => Tp + (H-Tp-Bm) * (1 - (s - 30) / 20);
+  g.clearRect(0,0,W,H); g.font = "13px sans-serif"; g.fillStyle = "#1f2d3a"; g.strokeStyle = "#dde4ea";
+  for (let t = 15; t <= 65; t += 5) { g.beginPath(); g.moveTo(X(t),Tp); g.lineTo(X(t),H-Bm); g.stroke(); g.fillText(t, X(t)-7, H-Bm+17); }
+  for (let s = 30; s <= 50; s += 2) { g.beginPath(); g.moveTo(L,Y(s)); g.lineTo(W-R,Y(s)); g.stroke(); g.fillText(s, L-24, Y(s)+4); }
+  g.strokeStyle = "#1f2d3a"; g.strokeRect(L,Tp,W-L-R,H-Tp-Bm); g.fillText("θ (°C)", W/2-20, H-8); g.save(); g.translate(16,H/2+60); g.rotate(-Math.PI/2); g.fillText("s (g/100 g d'eau)",0,0); g.restore();
+  g.fillStyle = "#2980b9"; S.PAL.forEach(p => { g.beginPath(); g.arc(X(p.t), Y((p.M - p.last/2) / S.mw * 100), 4, 0, 7); g.fill(); }); }
+$("print").onclick = () => { const cv = document.createElement("canvas"); cv.width = 760; cv.height = 380; chartS(cv);
+  $("printzone").innerHTML = `<p><b>${S.nom}</b> ${S.grp ? "· " + S.grp : ""} · ${new Date().toLocaleDateString("fr-FR")}</p>
+   <p>Bécher vide : ${fr(S.mb,2)} g ; eau : ${fr(S.mw,2)} g ; masse finale : ${fr(S.mf,2)} g.</p>
+   <table class="pts"><tr><th>Palier</th><th>θ (°C)</th><th>Masse cumulée (g)</th><th>Dernier ajout (g)</th></tr>${S.PAL.map((p,i)=>`<tr><td>${i+1}</td><td>${fr(p.t,1)}</td><td>${fr(p.M,2)}</td><td>${fr(p.last,2)}</td></tr>`).join("")}</table>
+   <p>Ca(OH)<sub>2</sub> : ${fr(S.mC,3)} g ; V<sub>éq</sub> : ${S.Ve.map(v=>fr(v,2)).join(" ; ")} mL. Ajout d'acide : ${fr(S.mA,3)} g, ${fr(S.VAn,1)} mL d'acide à 2 mol/L.</p>
+   <img src="${cv.toDataURL()}" style="width:100%;max-width:640px">`;
+  document.querySelectorAll("#carnet input").forEach(i => i.setAttribute("value", i.value)); window.print(); };
+
+// ---------- 9 quiz
+const QZ = [
+ ["La température baisse pendant la dissolution du KCl. La dissolution est :", ["Endothermique","Exothermique","Athermique"], 0, "Elle absorbe de la chaleur."],
+ ["Comment évolue la solubilité du KCl quand la température augmente ?", ["Elle augmente","Elle diminue","Elle ne varie pas"], 0, "Cohérent avec une dissolution endothermique."],
+ ["À quel signe reconnaît-on la saturation ?", ["Des cristaux persistent après 5 min d'agitation","La solution se colore","La température cesse de baisser"], 0, "Le solide ne se dissout plus : il coexiste avec la solution."],
+ ["L'évaporation de l'eau, si on l'ignore, conduit à des solubilités :", ["Sous-estimées","Surestimées","Exactes"], 0, "Moins d'eau, donc moins de KCl dissous, divisé par la masse d'eau initiale."],
+ ["Quelle est l'expression de K_s pour Ca(OH)₂ ?", ["([Ca²⁺]/c°)([OH⁻]/c°)²","([Ca²⁺]/c°)([OH⁻]/c°)","([Ca²⁺]/c°)²([OH⁻]/c°)"], 0, "Ca(OH)₂(s) ⇌ Ca²⁺ + 2 OH⁻."],
+ ["Dans une solution saturée de Ca(OH)₂ dans l'eau pure :", ["[OH⁻] = 2s et K_s = 4s³","[OH⁻] = s et K_s = s²","[OH⁻] = s/2"], 0, "Deux OH⁻ par Ca(OH)₂ dissous."],
+ ["À quelle condition peut-on écrire l'égalité du produit de solubilité ?", ["Du solide doit être présent (solution saturée)","Il faut chauffer","Il faut un acide"], 0, "Sans solide, pas d'équilibre de dissolution."],
+ ["Pourquoi un acide dissout-il l'hydroxyde de calcium ?", ["Il consomme les ions OH⁻ et déplace l'équilibre de dissolution","Il complexe les ions Ca²⁺","Il augmente la température"], 0, "H₃O⁺ + OH⁻ → 2 H₂O."]];
+let score = 0;
+$("quiz").innerHTML = QZ.map((q,i)=>`<div class="q" id="q${i}"><b>${i+1}. ${q[0]}</b>${q[1].map((c,j)=>`<label><input type="radio" name="qz${i}" value="${j}"> ${c}</label>`).join("")}<div id="qf${i}"></div></div>`).join("");
+QZ.forEach((q,i) => { const box = $("q"+i), labs = [...box.querySelectorAll("label")]; labs.sort(() => Math.random() - 0.5).forEach(l => box.insertBefore(l, $("qf"+i))); });
+QZ.forEach((q,i) => document.querySelectorAll(`input[name=qz${i}]`).forEach(r => r.onchange = () => { const box = $("q"+i); if (box.dataset.done) return; box.dataset.done = 1;
+  const g = +r.value === q[2]; if (g) score++;
+  box.querySelectorAll("label").forEach(l => { const inp = l.querySelector("input"); inp.disabled = true; if (+inp.value === q[2]) l.classList.add("good"); else if (inp === r) l.classList.add("bad"); });
+  $("qf"+i).innerHTML = `<div class="msg ${g?"ok":"ko"}">${q[3]}</div>`; $("score").textContent = score + " / " + QZ.length;
+  if (document.querySelectorAll("#quiz [data-done]").length === QZ.length) finish(9); }));
+
+// ---------- 10 fin
+const FIN = [["🔌","Bain-marie éteint et laissé refroidir",1],["♻️","Solution de KCl et cristaux récupérés dans le flacon prévu",1],["🧽","Fiole, bécher et burette rincés à l'eau distillée",1],["🧹","Balance et paillasse nettoyées (aucune trace de solide)",1],["🛢️","Solutions de dosage versées dans le bidon de récupération",1],
+ ["🔥","Bain-marie laissé allumé pour le groupe suivant",0],["↩️","Restes de solide reversés dans le flacon d'origine",0],["🧲","Barreau aimanté laissé dans le bécher",0],["🚰","Hydroxyde de calcium jeté à l'évier sans dilution",0]];
+$("fin").innerHTML = FIN.map((e,i)=>`<label id="f${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("fin").querySelectorAll("input").forEach(c=>c.onchange=()=>$("f"+c.dataset.i).classList.toggle("sel",c.checked));
+$("finok").onclick = () => { const sel = [...$("fin").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = FIN.filter((e,i)=>e[2]&&!sel.includes(i)), faux = sel.filter(i=>!FIN[i][2]);
+  if (!manque.length && !faux.length) { finish(10); msg("m10",`Paillasse rangée. TP terminé ! Quiz : ${score} / ${QZ.length}. N'oubliez pas d'imprimer votre carnet (onglet 8) en PDF : il est à déposer avec votre rendu.`,"ok"); return; }
+  msg("m10",(manque.length?`Il manque ${manque.length} opération(s). `:"")+(faux.length?"Erreur : "+faux.map(i=>FIN[i][1]).join(" ; ")+".":""),"ko"); };
+
+buildNav();
+
+</script>
+<script>
+// ===================== GLISSER-DÉPOSER (tablette et souris) =====================
+(function(){
+"use strict";
+const css = document.createElement("style");
+css.textContent = `.step,.q label{touch-action:none;user-select:none;-webkit-user-select:none}
+.dz{border:2px dashed #2980b9;border-radius:10px;padding:10px 12px;margin:8px 0;color:#2980b9;background:#f4f9fd;text-align:center;font-size:14px;transition:background .15s}
+.dz.hot{background:#d6eaf8;border-style:solid}
+.dz small{display:block;color:#7f8c8d;font-size:12px}
+.dg-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(-2deg);max-width:80vw}
+.dg-src{opacity:.35}
+.q label.chosen{outline:2px solid #2980b9;border-radius:6px}
+@media print{.dz{display:none}}`;
+document.head.appendChild(css);
+const touch = matchMedia("(pointer: coarse)").matches;
+const T_STEP = touch ? "⬇ Glissez ici l'étape suivante" : "⬇ Glissez ici l'étape suivante <small>ou cliquez directement sur le bon bouton</small>";
+const T_ANS = touch ? "⬇ Glissez ici votre réponse" : "⬇ Glissez ici votre réponse <small>ou cochez-la</small>";
+
+// ----- zones de dépôt : procédures (ul.log + #idb) et questions (.q avec boutons radio)
+function refresh(){
+  document.querySelectorAll("ul.log[id]").forEach(ul => {
+    const host = ul.id.slice(0, -1), b = document.getElementById(host + "b"); if (!b) return;
+    let dz = document.getElementById(host + "dz");
+    if (!dz) { dz = document.createElement("div"); dz.id = host + "dz"; dz.className = "dz"; dz.dataset.kind = "step"; dz.dataset.host = host; dz.innerHTML = T_STEP; ul.after(dz); }
+    dz.style.display = b.querySelector(".step") ? "" : "none";
+  });
+  document.querySelectorAll(".q").forEach(q => {
+    const radios = q.querySelectorAll("input[type=radio]"); if (!radios.length) return;
+    const active = [...radios].some(r => !r.disabled);
+    let dz = q.querySelector(":scope > .dz");
+    if (!dz && active) { dz = document.createElement("div"); dz.className = "dz"; dz.dataset.kind = "ans"; dz.innerHTML = T_ANS;
+      const first = q.querySelector("label"); first.before(dz); }
+    if (dz && !active) dz.remove();
+  });
+}
+new MutationObserver(() => { clearTimeout(refresh.t); refresh.t = setTimeout(refresh, 30); }).observe(document.body, { childList: true, subtree: true });
+refresh();
+
+// ----- glisser (événements pointer : doigt, stylet, souris)
+let drag = null, suppress = false;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest(".step, .q label"); if (!el) return;
+  if (el.matches("label") && el.querySelector("input:disabled")) return;
+  if (e.button !== 0 && e.pointerType === "mouse") return;
+  drag = { el, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId, q: el.closest(".q") };
+}, true);
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 8) return; drag.on = true;
+    const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true); g.classList.add("dg-ghost"); g.style.width = r.width + "px";
+    drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; document.body.appendChild(g); drag.g = g; drag.el.classList.add("dg-src");
+    try { drag.el.releasePointerCapture(e.pointerId); } catch (_) {} }
+  drag.g.style.left = (e.clientX - drag.ox) + "px"; drag.g.style.top = (e.clientY - drag.oy) + "px";
+  const t = target(e); document.querySelectorAll(".dz.hot").forEach(d => d !== t && d.classList.remove("hot")); if (t) t.classList.add("hot");
+  // défilement automatique près des bords
+  if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 60) window.scrollBy(0, 12);
+  e.preventDefault();
+}, { passive: false });
+function target(e){ const el = document.elementFromPoint(e.clientX, e.clientY); const dz = el && el.closest(".dz"); if (!dz) return null;
+  if (drag.el.matches(".step") && dz.dataset.kind === "step") return dz;
+  if (drag.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === drag.q) return dz;
+  return null; }
+function end(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; if (!d.on) return;
+  d.g.remove(); d.el.classList.remove("dg-src"); document.querySelectorAll(".dz.hot").forEach(x => x.classList.remove("hot"));
+  suppress = true; setTimeout(() => suppress = false, 50);
+  const dz = (() => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest(".dz"); })();
+  if (!dz || e.type !== "pointerup") return;
+  if (d.el.matches(".step") && dz.dataset.kind === "step") { suppress = false; d.el.click(); }
+  else if (d.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === d.q) {
+    const r = d.el.querySelector("input[type=radio]"); r.checked = true;
+    d.q.querySelectorAll("label").forEach(l => l.classList.remove("chosen")); d.el.classList.add("chosen");
+    dz.innerHTML = "✔ " + d.el.textContent.trim();
+    if (typeof r.onchange === "function") r.onchange({ target: r }); else r.dispatchEvent(new Event("change", { bubbles: true }));
+    const v = d.q.querySelector("button"); if (v && !r.onchange) setTimeout(() => v.click(), 250);
+  }
+}
+document.addEventListener("pointerup", end, true);
+document.addEventListener("pointercancel", end, true);
+document.addEventListener("click", e => { if (suppress) { e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+})();
+
+</script>
+</body>
+</html>

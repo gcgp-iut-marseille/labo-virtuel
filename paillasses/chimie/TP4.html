@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP4 Mélange d'acides et polyacide – Paillasse virtuelle</title>
+<style>
+:root{--bleu:#2980b9;--fonce:#1f2d3a;--gris:#eef2f5;--bord:#cfd8e3;--ok:#1e8449;--ko:#c0392b;--warn:#d68910;--violet:#7d1f74;--bg:#f7f9fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--fonce);font-size:15px;line-height:1.45}
+header{background:var(--fonce);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .who{margin-left:auto;font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;padding:8px 12px 0;background:#dfe7ee;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+nav button{border:none;background:#c9d6e2;color:var(--fonce);padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px}
+nav button.on{background:var(--bg);font-weight:600}
+nav button.done::after{content:" ✔";color:var(--ok)}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{color:var(--bleu);margin:0 0 10px;font-size:20px}
+h3{margin:12px 0 8px;font-size:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.col{flex:1 1 320px;min-width:0}
+.btn{border:1px solid var(--bleu);background:var(--bleu);color:#fff;padding:8px 12px;border-radius:7px;cursor:pointer;font-size:14px;margin:3px 4px 3px 0}
+.btn.sec{background:#fff;color:var(--bleu)}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.step{display:block;width:100%;text-align:left;background:#fff;color:var(--fonce);border:1px solid var(--bord)}
+.step:hover:not(:disabled){border-color:var(--bleu);background:#f2f8fc}
+.msg{padding:9px 12px;border-radius:7px;margin:8px 0;font-size:14px}
+.msg.ok{background:#e8f6ee;border-left:4px solid var(--ok)}
+.msg.ko{background:#fdecea;border-left:4px solid var(--ko)}
+.msg.info{background:#eaf2f8;border-left:4px solid var(--bleu)}
+.msg.warn{background:#fef5e7;border-left:4px solid var(--warn)}
+.log{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.log li{padding:4px 0 4px 22px;position:relative}
+.log li::before{content:"✔";position:absolute;left:2px;color:var(--ok)}
+.display{font-family:"Consolas","DejaVu Sans Mono",monospace;background:#16232e;color:#7CFC9A;font-size:30px;padding:10px 16px;border-radius:8px;text-align:right;letter-spacing:1px;min-width:190px;display:inline-block}
+.display small{font-size:14px;color:#9fb3c8;margin-left:6px}
+.epi{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.epi label{border:2px solid var(--bord);border-radius:9px;padding:10px;cursor:pointer;display:flex;gap:8px;align-items:center;background:#fff;font-size:14px}
+.epi input{transform:scale(1.2)}
+.epi label.sel{border-color:var(--bleu);background:#f2f8fc}
+.big{font-size:28px}
+table.pts{border-collapse:collapse;width:100%;font-size:14px}
+table.pts th,table.pts td{border:1px solid var(--bord);padding:4px 8px;text-align:right}
+table.pts th{background:var(--gris)}
+.scroll{max-height:290px;overflow:auto}
+canvas{width:100%;background:#fff;border:1px solid var(--bord);border-radius:8px}
+.carnet td{padding:6px 6px;vertical-align:middle}
+.carnet input[type=text]{width:130px;padding:6px;border:1px solid var(--bord);border-radius:6px;font-size:14px}
+.carnet .res{font-size:13px}
+input.txt,textarea{padding:7px;border:1px solid var(--bord);border-radius:6px;font-size:14px;width:100%;font-family:inherit}
+.q{border:1px solid var(--bord);border-radius:8px;padding:10px 12px;margin:10px 0}
+.q label{display:block;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label.good{background:#e8f6ee}.q label.bad{background:#fdecea}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;background:var(--gris);font-size:12px;margin-left:6px}
+.svgwrap{display:flex;justify-content:center;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.choice label{display:inline-block;margin-right:14px;cursor:pointer}
+.hide{display:none}
+footer{text-align:center;font-size:12px;color:#7f8c8d;padding:14px}
+@media print{
+ header,nav,.noprint,footer{display:none!important}
+ body{background:#fff}
+ .card{border:none;padding:0}
+ section{display:none!important}
+ section.printme{display:block!important}
+ #printzone{display:block!important}
+}
+</style>
+
+<style>
+.grp{border:1px solid var(--bord);border-radius:8px;padding:8px 10px;margin:8px 0}
+.grp b{display:block;margin-bottom:4px;font-size:13px;color:#567}
+table.tab{border-collapse:collapse;font-size:13px}
+table.tab td,table.tab th{border:1px solid var(--bord);padding:3px 8px;text-align:right}
+table.tab th{background:var(--gris)}
+</style>
+</head>
+<body>
+<header>
+ <h1>TP4 – Mélange d'acides et polyacide · Paillasse virtuelle</h1>
+ <span class="pill" style="background:#2980b9;color:#fff">BUT1 GCGP – IUT d'Aix-Marseille</span>
+ <span class="who" id="who">Non identifié</span>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="s0" class="card">
+ <h2>Accueil</h2>
+ <p>Vous allez réaliser le TP4 sur une paillasse virtuelle : étalonnage du conductimètre, dosage conductimétrique d'un mélange d'acide chlorhydrique et d'acide acétique, étalonnage du pH-mètre, puis dosage pH-métrique de l'acide phosphorique. Les valeurs mesurées dépendent de <b>vos</b> gestes et de <b>votre</b> nom.</p>
+ <div class="row">
+  <div class="col"><label>Nom et prénom<br><input class="txt" id="nom" placeholder="DUPONT Marie"></label></div>
+  <div class="col"><label>Groupe de TP<br><input class="txt" id="grp" placeholder="TP1"></label></div>
+ </div>
+ <p class="noprint"><button class="btn" id="go">Commencer</button></p>
+ <div id="m0"></div>
+ <div class="msg info">Déroulé : <b>1</b> Vestiaire → <b>2</b> Conductimètre → <b>3</b> Prise d'essai du mélange → <b>4</b> Dosage conductimétrique → <b>5</b> Étalonnage du pH-mètre → <b>6</b> Acide phosphorique → <b>7</b> Carnet → <b>8</b> Quiz → <b>9</b> Fin de séance. La progression n'est pas enregistrée : allez au bout en une fois, puis imprimez votre carnet en PDF : il est à déposer avec votre rendu.</div>
+</section>
+
+<section id="s1" class="card hide">
+ <h2>1. Vestiaire : équipements de protection</h2>
+ <p>Vous allez manipuler de la soude, de l'acide chlorhydrique, de l'acide acétique et de l'acide phosphorique (tous corrosifs). Sélectionnez <b>uniquement</b> les équipements et précautions nécessaires.</p>
+ <div class="epi" id="epi"></div>
+ <p class="noprint"><button class="btn" id="epiok">Entrer dans la salle de TP</button></p>
+ <div id="m1"></div>
+</section>
+
+<section id="s2" class="card hide">
+ <h2>2. Étalonnage du conductimètre</h2>
+ <div class="msg info">La cellule mesure une conductance G ; la conductivité vaut σ = k·G, où k est la constante de cellule. Étalon : KCl à 0,010 mol/L, σ = 1413 µS/cm à 25 °C.</div>
+ <div id="pk"></div>
+ <div id="kbox" class="hide"><p>Conductimètre (mode conductance) : <span class="display" id="gd">—</span></p>
+  <p>Constante de cellule k (cm<sup>−1</sup>) : <input class="txt" style="width:100px" id="kin"> <button class="btn small" id="kok">Régler l'appareil</button></p><div id="km"></div></div>
+</section>
+
+<section id="s3" class="card hide">
+ <h2>3. Prise d'essai du mélange d'acides</h2>
+ <div class="msg info">Mélange d'acide chlorhydrique (≈ 0,05 mol/L) et d'acide acétique (≈ 0,08 mol/L). Soude dans la burette : concentration indiquée sur le flacon, <b id="cbl"></b>.</div>
+ <p>Volumes équivalents attendus pour 10,0 mL de mélange avec une soude à 0,100 mol/L : V<sub>1</sub> = <input class="txt" style="width:70px" id="v1p"> mL ; V<sub>2</sub> = <input class="txt" style="width:70px" id="v2p"> mL <button class="btn small" id="vpok">Valider</button></p><div id="vpm"></div>
+ <div id="pm" class="hide"></div>
+</section>
+
+<section id="s4" class="card hide">
+ <h2>4. Dosage conductimétrique du mélange</h2>
+ <div class="row"><div class="col" style="flex:0 1 250px"><svg id="cs" width="230" height="330" viewBox="0 0 230 330"></svg></div>
+  <div class="col"><p>Conductimètre : <span class="display" id="cd">—</span></p>
+   <p>Lecture burette : <span class="display" style="font-size:24px;min-width:140px" id="cvb">0,00<small>mL</small></span></p>
+   <p class="noprint">Verser : <button class="btn small" data-c="1">+ 1,00 mL</button><button class="btn small" data-c="0.5">+ 0,50 mL</button></p>
+   <p class="noprint"><button class="btn" id="crel">📸 Relever le point (V ; σ)</button> <button class="btn sec" id="cundo">Annuler le dernier point</button> <button class="btn sec" id="ccsv">📥 Exporter CSV</button> <button class="btn sec" id="creset">Recommencer le dosage</button></p><div id="cm"></div></div></div>
+ <div class="row"><div class="col"><h3>Courbe σ = f(V)</h3><canvas id="cc" width="760" height="380"></canvas>
+   <div class="grp"><b>Modélisation par trois droites : choisissez les points bien alignés de chaque portion</b>
+    Portion 1 : de <input class="txt" style="width:55px" id="a1"> à <input class="txt" style="width:55px" id="b1"> mL ;
+    portion 2 : de <input class="txt" style="width:55px" id="a2"> à <input class="txt" style="width:55px" id="b2"> mL ;
+    portion 3 : de <input class="txt" style="width:55px" id="a3"> à <input class="txt" style="width:55px" id="b3"> mL
+    <button class="btn small" id="dr">Tracer les droites</button><div id="drm"></div></div></div>
+  <div class="col" style="flex:0 1 240px"><h3>Relevés <span class="pill" id="cn">0 point</span></h3><div class="scroll"><table class="pts" id="ctb"><thead><tr><th>V (mL)</th><th>σ (mS/cm)</th></tr></thead><tbody></tbody></table></div></div></div>
+ <p class="noprint"><button class="btn" id="cfin">Terminer le dosage</button></p>
+</section>
+
+<section id="s5" class="card hide">
+ <h2>5. Étalonnage du pH-mètre</h2>
+ <p>Étalonnez le pH-mètre avec les solutions étalons de pH 7 puis de pH 4 (notice). Glissez les opérations sur la paillasse (ou cliquez dessus) <b>dans l'ordre</b>.</p>
+ <div id="pcal"></div>
+</section>
+
+<section id="s6" class="card hide">
+ <h2>6. Dosage pH-métrique de l'acide phosphorique</h2>
+ <div class="msg info">Prise d'essai : 10,0 mL d'acide phosphorique (≈ 0,075 mol/L), environ 40 mL d'eau distillée. Burette : la même soude. pK<sub>a1</sub> = 2,15 ; pK<sub>a2</sub> = 7,20 ; pK<sub>a3</sub> = 12,4.</div>
+ <div id="tp"></div>
+</section>
+
+<section id="s7" class="card hide printme">
+ <h2>7. Carnet de calculs</h2>
+ <div id="printzone"></div>
+ <p class="noprint">Saisissez vos résultats (virgule ou point acceptés), puis vérifiez. La vérification indique seulement si votre résultat est cohérent avec <b>vos</b> mesures.</p>
+ <table class="carnet" id="carnet"></table>
+ <h3>Interprétation</h3>
+ <textarea id="interp" rows="4" placeholder="Allure des trois portions de la courbe σ = f(V), relation entre les volumes équivalents de l'acide phosphorique, absence de troisième saut…"></textarea>
+ <p class="noprint"><button class="btn" id="verif">✓ Vérifier mes calculs</button> <button class="btn sec" id="print">🖨️ Imprimer / exporter en PDF</button></p>
+ <div id="m7"></div>
+</section>
+
+<section id="s8" class="card hide">
+ <h2>8. Quiz <span class="pill" id="score">0 / 8</span></h2>
+ <div id="quiz"></div>
+</section>
+
+<section id="s9" class="card hide">
+ <h2>9. Fin de séance</h2>
+ <p>Sélectionnez les opérations de rangement correctes, puis validez.</p>
+ <div id="fin" class="epi"></div>
+ <p class="noprint"><button class="btn" id="finok">Valider la fin de séance</button></p>
+ <div id="m9"></div>
+</section>
+</main>
+<footer>TP4 Mélange d'acides et polyacide – paillasse virtuelle · BUT1 GCGP · IUT d'Aix-Marseille · 2026-2027</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fr = (x, n) => x.toFixed(n).replace(".", ",");
+const num = s => parseFloat(String(s).replace(",", ".").replace(/\s/g, ""));
+const msg = (el, t, cls) => { $(el).innerHTML = `<div class="msg ${cls}">${t}</div>`; };
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rnd = Math.random;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- chimie
+const KE = 1e-14, KAC = Math.pow(10,-4.75), KP = [Math.pow(10,-2.15), Math.pow(10,-7.20), Math.pow(10,-12.4)];
+const LAM = {H:34.98, OH:19.86, Na:5.01, Cl:7.63, Ac:4.09};
+function alphas(h, Kas){ const n = Kas.length, t = []; for (let i = 0; i <= n; i++) { let x = Math.pow(h, n - i); for (let k = 0; k < i; k++) x *= Kas[k]; t.push(x); } const s = t.reduce((a,b)=>a+b,0); return t.map(x=>x/s); }
+function hsolve(acids, strong, Na){
+  const f = lh => { const h = Math.pow(10, lh); let neg = KE / h + strong; for (const [C, K] of acids) { const a = alphas(h, K); neg += C * a.reduce((s,x,i)=>s+i*x,0); } return h + Na - neg; };
+  let a = -14.5, b = 1.5; for (let i = 0; i < 70; i++) { const m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; } return Math.pow(10, (a + b) / 2);
+}
+const S = { nom:"", grp:"", done:Array(10).fill(false), Cb:0.1, cH:0.05, cA:0.08, cP:0.075, k:1, G:1413, kOK:false, off:0 };
+const sigma = V => { const Vt = 160 + V, Na = S.Cb*V/Vt, Cl = S.cH*10/Vt, CA = S.cA*10/Vt, h = hsolve([[CA,[KAC]]], Cl, Na), ac = CA*alphas(h,[KAC])[1];
+  return (LAM.H*h + LAM.OH*KE/h + LAM.Na*Na + LAM.Cl*Cl + LAM.Ac*ac) * 10; };
+const pHP = V => -Math.log10(hsolve([[S.cP*10/(50+V), KP]], 0, S.Cb*V/(50+V))) + S.off;
+const V1 = () => S.cH*10/S.Cb, V2 = () => (S.cH+S.cA)*10/S.Cb, P1 = () => S.cP*10/S.Cb, P2 = () => 2*P1();
+
+// ---------- navigation
+const TABS = ["Accueil","1 Vestiaire","2 Conductimètre","3 Prise d'essai","4 Conductimétrie","5 pH-mètre","6 Acide phosphorique","7 Carnet","8 Quiz","9 Fin"];
+let cur = 0;
+function buildNav(){ $("nav").innerHTML = TABS.map((t,i)=>`<button data-i="${i}" class="${i===cur?"on":""} ${S.done[i]&&i>0?"done":""}" ${unlocked(i)?"":"disabled"}>${t}</button>`).join(""); $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>show(+b.dataset.i)); }
+function unlocked(i){ if(i===0) return true; if(!S.nom) return false; const need = i>=8 ? 6 : i-1; for(let k=1;k<=need;k++) if(!S.done[k]) return false; return true; }
+function show(i){ cur=i; for(let k=0;k<10;k++) $("s"+k).classList.toggle("hide",k!==i); buildNav(); window.scrollTo(0,0); if (i===4) C.draw(); if (i===6) TP.init(); if (i===7) buildCarnet(); }
+function finish(i){ S.done[i]=true; buildNav(); }
+window.addEventListener("beforeunload", e => { if (window.DEMO || !S.nom) return; e.preventDefault(); e.returnValue = ""; });
+function tropArrondi(s, ref){ const t = String(s).trim().replace(",", ".").replace(/\s/g, ""), m = t.match(/^[-+]?\d*(?:\.(\d*))?(?:e([-+]?\d+))?$/i);
+  if (!m || !/\d/.test(t)) return false; const unit = Math.pow(10, +(m[2] || 0) - (m[1] || "").length); return Math.abs(parseFloat(t) - ref) <= 0.5 * unit * 1.001; }
+const NF = {};
+function rate(id, hint, detail){ NF[id] = (NF[id] || 0) + 1; msg(id, NF[id] >= 5 ? hint + "<br><b>Calcul détaillé</b> : " + detail + " Saisissez ce résultat pour continuer." : hint, "ko"); }
+function dPeaks(d, abs, k){ k = k || 1; const y = p => abs ? Math.abs(p[1]) : p[1], ys = d.map(y), mx = Math.max(...ys); if (!(mx > 0) || d.length < 3) return [];
+  const med = ys.slice().sort((a,b) => a-b)[Math.floor(ys.length/2)];
+  const cand = d.filter((p,i) => (i === 0 || y(p) >= y(d[i-1])) && (i === d.length-1 || y(p) >= y(d[i+1])) && y(p) >= 4 * med && y(p) >= (k > 1 ? 0.15 : 0.5) * mx).sort((a,b) => y(b) - y(a));
+  const out = []; cand.forEach(p => { if (out.length < k && out.every(o => Math.abs(o[0] - p[0]) >= 2)) out.push(p); });
+  return out.sort((a,b) => a[0] - b[0]); }
+function dText(pk){ if (!pk.length) return "Méthode de la dérivée : pas encore de maximum net de la dérivée. Poursuivez le dosage au-delà du saut, en resserrant les ajouts près de l'équivalence.";
+  const v = pk.map((p,i) => `V<sub>éq${pk.length > 1 ? i+1 : ""}</sub> ≈ <b>${fr(p[0],2)} mL</b>`).join(" ; ");
+  return `Méthode de la dérivée : maximum de la dérivée pour ${v}. C'est le milieu des deux relevés qui encadrent le saut : plus les ajouts sont resserrés près de l'équivalence, plus la valeur est précise. Comparez avec la méthode des tangentes.`; }
+$("go").onclick = () => { const n = $("nom").value.trim(); if (n.length < 3) { msg("m0","Saisissez votre nom et votre prénom.","ko"); return; }
+  S.nom = n; S.grp = $("grp").value.trim(); rnd = mulberry(hash(n.toUpperCase()));
+  S.Cb = Math.round((0.0980 + 0.0040 * rnd()) * 10000) / 10000; S.cH = 0.047 + 0.006 * rnd(); S.cA = 0.076 + 0.008 * rnd(); S.cP = 0.072 + 0.006 * rnd();
+  S.k = 0.90 + 0.20 * rnd(); S.G = Math.round(1413 / S.k * (1 + 0.003 * gauss())); S.off = 0.02 * gauss();
+  $("cbl").textContent = "c = " + fr(S.Cb,4) + " mol/L";
+  $("who").textContent = n + (S.grp ? " · " + S.grp : ""); S.done[0] = true; show(1); };
+
+// ---------- 1 EPI
+const EPI = [["🥼","Blouse en coton fermée",1],["🥽","Lunettes de sécurité",1],["🧤","Gants nitrile",1],["🧪","Pipeter avec une propipette, jamais à la bouche",1],
+ ["🕶️","Lunettes de soleil",0],["🩴","Sandales",0],["🍳","Gants de cuisine",0],["😷","Masque à cartouche",0],["👄","Pipeter à la bouche pour aller plus vite",0],["🎧","Casque audio",0]];
+$("epi").innerHTML = EPI.map((e,i)=>`<label id="e${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("epi").querySelectorAll("input").forEach(c=>c.onchange=()=>$("e"+c.dataset.i).classList.toggle("sel",c.checked));
+$("epiok").onclick = () => { const sel = [...$("epi").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = EPI.filter((e,i)=>e[2]&&!sel.includes(i)).map(e=>e[1]), trop = sel.filter(i=>!EPI[i][2]).map(i=>EPI[i][1]);
+  if (!manque.length && !trop.length) { msg("m1","Tenue conforme. Soude et acides sont corrosifs (GHS05) : lunettes et gants en permanence.","ok"); finish(1); setTimeout(()=>show(2),900); return; }
+  msg("m1",(manque.length?"Il manque : <b>"+manque.join(", ")+"</b>. ":"")+(trop.length?"Inutile ou dangereux : <b>"+trop.join(", ")+"</b>.":""),"ko"); };
+
+// ---------- procédure ordonnée (générique)
+function procedure(host, steps, wrong, fin){
+  const el = $(host); let k = 0; const order = steps.map((s,i)=>i).sort(()=>rnd()-0.5);
+  el.innerHTML = `<ul class="log" id="${host}l"></ul><div id="${host}b"></div><div id="${host}m"></div>`;
+  const draw = () => { $(host+"b").innerHTML = order.filter(i=>i>=k).map(i=>`<button class="btn step" data-i="${i}">${steps[i].t}</button>`).join(""); $(host+"b").querySelectorAll("button").forEach(b=>b.onclick=()=>click(+b.dataset.i)); };
+  const click = i => { if (i !== k) { msg(host+"m", wrong(k, i), "ko"); return; } const st = steps[i]; if (st.q) { ask(st, () => ok(i)); return; } ok(i); };
+  const ok = i => { $(host+"l").insertAdjacentHTML("beforeend", `<li>${steps[i].t}</li>`); $(host+"m").innerHTML = steps[i].why ? `<div class="msg info">${steps[i].why}</div>` : ""; k++; if (k === steps.length) { $(host+"b").innerHTML = ""; fin(); } else draw(); };
+  const ask = (st, cb) => { $(host+"b").innerHTML = `<div class="q"><b>${st.q}</b>${st.c.map((c,j)=>[c,j]).sort(()=>Math.random()-0.5).map(([c,j])=>`<label><input type="radio" name="${host}q" value="${j}"> ${c}</label>`).join("")}<button class="btn small" id="${host}qv">Valider</button></div>`;
+    $(host+"qv").onclick = () => { const r = el.querySelector(`input[name=${host}q]:checked`); if (!r) return; if (+r.value === st.g) cb(); else msg(host+"m", st.fb, "ko"); }; };
+  draw();
+}
+const gen = msgs => k => msgs[k] || "Ce n'est pas encore le moment.";
+
+// ---------- 2 conductimètre
+const PK = [
+ {t:"Rincer la cellule à l'eau distillée, puis avec un peu de solution étalon"},
+ {t:"Plonger la cellule dans l'étalon KCl, électrodes entièrement immergées", q:"Que mesure physiquement la cellule ?", c:["Une conductance G (inverse d'une résistance)","Directement la conductivité σ","Une différence de potentiel"], g:0, fb:"La cellule mesure G ; σ = k·G avec k, constante de cellule, à déterminer."},
+ {t:"Lire la conductance une fois la valeur stable"}];
+procedure("pk", PK, gen({0:"Rincez d'abord la cellule.",1:"Plongez la cellule dans l'étalon.",2:"Lisez la conductance."}), () => { $("kbox").classList.remove("hide"); $("gd").innerHTML = S.G + "<small>µS</small>"; });
+$("kok").onclick = () => { const v = num($("kin").value), k = 1413 / S.G;
+  if (Math.abs(v - k) / k < 0.01) { S.kOK = true; msg("km",`Correct : k = σ/G = 1413/${S.G} = ${fr(k,3)} cm<sup>−1</sup>. L'appareil affiche désormais la conductivité.`,"ok"); finish(2); }
+  else rate("km","Non. σ = k·G, donc k = σ(étalon)/G, en cm<sup>−1</sup> si σ est en µS/cm et G en µS.",`k = σ/G = 1413/${S.G} = ${fr(k,3)} cm<sup>−1</sup>. L'appareil affiche désormais la conductivité.`); };
+
+// ---------- 3 prise d'essai
+$("vpok").onclick = () => { const a = num($("v1p").value), b = num($("v2p").value);
+  if (Math.abs(a - 5) < 0.1 && Math.abs(b - 13) < 0.15) { msg("vpm","Correct : V<sub>1</sub> = 0,050 × 10,0/0,100 = 5,0 mL ; V<sub>2</sub> = (0,050 + 0,080) × 10,0/0,100 = 13 mL.","ok");
+    if ($("pm").classList.contains("hide")) { $("pm").classList.remove("hide"); procedure("pm", PM, gen(WM), () => { msg("pmm","Montage prêt : passez au dosage.","ok"); finish(3); }); } }
+  else rate("vpm","Non. HCl est dosé en premier : V<sub>1</sub> = c(HCl) × 10,0/c<sub>b</sub> ; à la seconde équivalence, tout l'acide est neutralisé : V<sub>2</sub> = (c(HCl) + c(CH<sub>3</sub>COOH)) × 10,0/c<sub>b</sub>.","V<sub>1</sub> = 0,050 × 10,0/0,100 = 5,0 mL ; V<sub>2</sub> = (0,050 + 0,080) × 10,0/0,100 = 13 mL."); };
+const PM = [
+ {t:"Rincer la burette avec un peu de soude, la remplir, chasser la bulle et ajuster le zéro"},
+ {t:"Rincer la pipette jaugée de 10 mL avec un peu de mélange"},
+ {t:"Prélever 10,0 mL de mélange (propipette) et les verser dans le bécher de 250 mL"},
+ {t:"Ajouter environ 150 mL d'eau distillée à l'éprouvette", q:"Pourquoi ajoute-t-on autant d'eau ?", c:["Pour que la dilution due aux ajouts de soude soit négligeable et que les portions de courbe soient droites","Pour augmenter la conductivité","Pour neutraliser une partie de l'acide"], g:0, fb:"Avec 160 mL initiaux, les 20 mL de soude modifient peu le volume : σ varie linéairement sur chaque portion."},
+ {t:"Plonger la cellule rincée sans toucher le barreau, lancer une agitation modérée"}];
+const WM = {0:"Préparez d'abord la burette.",1:"Rincez la pipette avec le mélange.",2:"Prélevez la prise d'essai.",3:"Ajoutez l'eau.",4:"Installez la cellule et l'agitation."};
+
+// ---------- 4 dosage conductimétrique
+const C = { V:0, cur:null, pts:[], busy:false, lines:null, gen:0 };
+C.draw = () => { if (C.cur == null) C.cur = sigma(0) * (1 + 0.003 * gauss());
+  const lvl = 40 + 200 * C.V / 25, hB = 40 + 12 * C.V / 25;
+  $("cs").innerHTML = `<rect x="180" y="0" width="7" height="320" fill="#888"/><rect x="120" y="318" width="100" height="10" fill="#666"/><rect x="118" y="30" width="69" height="7" fill="#555"/>
+    <rect x="100" y="20" width="18" height="230" fill="#f4f8fb" stroke="#567"/><rect x="101" y="${lvl}" width="16" height="${250-lvl}" fill="#eef3e0"/>
+    ${Array.from({length:6},(_,i)=>`<line x1="100" x2="110" y1="${40+i*40}" y2="${40+i*40}" stroke="#345"/><text x="78" y="${44+i*40}" font-size="10">${i*5}</text>`).join("")}
+    <polygon points="100,250 118,250 111,262 107,262" fill="#f4f8fb" stroke="#567"/><rect x="104" y="253" width="10" height="4" fill="#c0392b"/>
+    <path d="M 50 262 L 52 318 Q 52 324 58 324 L 160 324 Q 166 324 166 318 L 168 262" fill="none" stroke="#567" stroke-width="2"/>
+    <path d="M 51.4 ${324-hB} L 52 318 Q 52 323 58 323 L 160 323 Q 165 323 165.4 318 L 166 ${324-hB} Z" fill="rgba(225,240,250,0.9)"/>
+    <rect x="134" y="225" width="10" height="${92-hB/1.5}" fill="#2c3e50"/><rect x="133" y="300" width="12" height="16" fill="none" stroke="#2c3e50" stroke-width="2"/>
+    <rect x="82" y="317" width="16" height="4" rx="2" fill="#fff" stroke="#999"/>`;
+  $("cvb").innerHTML = fr(C.V,2) + "<small>mL</small>"; $("cd").innerHTML = fr(C.cur,3) + "<small>mS/cm</small>"; };
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const dv = +b.dataset.c; if (C.V + dv > 20.001) { msg("cm","Le dosage s'arrête à 20 mL.","warn"); return; }
+  C.V = Math.round((C.V + dv) * 100) / 100; const target = sigma(C.V) * (1 + 0.003 * gauss()), start = C.cur, t0 = performance.now(), g0 = C.gen; C.busy = true;
+  const step = t => { if (C.gen !== g0) return; const k = Math.min(1, (t - t0) / 600); C.cur = start + (target - start) * (1 - Math.pow(1 - k, 3)); $("cd").innerHTML = fr(C.cur,3) + "<small>mS/cm</small>"; if (k < 1) requestAnimationFrame(step); else { C.cur = target; C.busy = false; } };
+  requestAnimationFrame(step); C.draw(); });
+$("crel").onclick = () => { if (C.busy) { msg("cm","Attendez que la valeur soit stable.","warn"); return; } if (C.pts.length && C.pts[C.pts.length-1][0] === C.V) { msg("cm","Ce volume est déjà relevé.","warn"); return; }
+  C.pts.push([C.V, Math.round(C.cur * 1000) / 1000]); $("cm").innerHTML = ""; ctable(); cchart(); };
+$("cundo").onclick = () => { C.pts.pop(); ctable(); cchart(); };
+$("creset").onclick = () => { if (S.done[4]) { msg("cm","Ce dosage est déjà terminé et validé.","info"); return; }
+  C.gen++; C.V = 0; C.pts = []; C.lines = null; C.busy = false; C.cur = sigma(0) * (1 + 0.003 * gauss()); C.draw(); ctable(); cchart(); $("drm").innerHTML = "";
+  msg("cm","Nouvelle prise d'essai préparée comme la première, burette remplie et ajustée au zéro : recommencez le dosage en relevant un point tous les 0,5 mL.","info"); };
+$("ccsv").onclick = () => { const t = "V (mL);sigma (mS/cm)\n" + C.pts.map(p => fr(p[0],2) + ";" + fr(p[1],3)).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], {type:"text/csv"})); a.download = `TP4_conductimetrie_${S.nom.replace(/\s+/g,"_")}.csv`; a.click(); };
+function ctable(){ $("ctb").querySelector("tbody").innerHTML = C.pts.map(p => `<tr><td>${fr(p[0],2)}</td><td>${fr(p[1],3)}</td></tr>`).join(""); $("cn").textContent = C.pts.length + (C.pts.length > 1 ? " points" : " point"); }
+function fit(a, b){ const P = C.pts.filter(p => p[0] >= a - 1e-9 && p[0] <= b + 1e-9); if (P.length < 3) return null; const n = P.length, sx = P.reduce((s,p)=>s+p[0],0), sy = P.reduce((s,p)=>s+p[1],0), sxx = P.reduce((s,p)=>s+p[0]*p[0],0), sxy = P.reduce((s,p)=>s+p[0]*p[1],0);
+  const m = (n*sxy - sx*sy) / (n*sxx - sx*sx); return { m, p: (sy - m*sx) / n, n }; }
+$("dr").onclick = () => { const r = [1,2,3].map(i => [num($("a"+i).value), num($("b"+i).value)]);
+  if (r.some(x => isNaN(x[0]) || isNaN(x[1]) || x[1] <= x[0])) { msg("drm","Indiquez pour chaque portion un volume de début et un volume de fin.","ko"); return; }
+  const L = r.map(x => fit(x[0], x[1])); if (L.some(l => !l)) { msg("drm","Chaque portion doit contenir au moins 3 points relevés.","ko"); return; }
+  const X = (l1, l2) => (l2.p - l1.p) / (l1.m - l2.m); C.lines = L; C.i1 = X(L[0], L[1]); C.i2 = X(L[1], L[2]); cchart();
+  const bad = r.some((x,i) => (i === 0 && x[1] > V1() - 0.4) || (i === 1 && (x[0] < V1() + 0.4 || x[1] > V2() - 0.4)) || (i === 2 && x[0] < V2() + 0.4));
+  msg("drm", `Intersections des droites : V<sub>1</sub> = ${fr(C.i1,2)} mL ; V<sub>2</sub> = ${fr(C.i2,2)} mL.` + (bad ? " Attention : certaines portions incluent des points proches d'un changement de pente, où la courbe s'arrondit ; resserrez les intervalles." : ""), bad ? "warn" : "ok"); };
+function cchart(canvas){
+  const cv = canvas || $("cc"), g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 60, R = 30, Tp = 18, Bm = 44;
+  const ymax = Math.max(2, ...C.pts.map(p => p[1])) * 1.1;
+  g.clearRect(0,0,W,H); g.font = "13px sans-serif"; g.fillStyle = "#1f2d3a";
+  const X = v => L + (W-L-R) * v / 20, Y = s => Tp + (H-Tp-Bm) * (1 - s / ymax);
+  g.strokeStyle = "#dde4ea"; g.lineWidth = 1;
+  for (let v = 0; v <= 20; v += 2) { g.beginPath(); g.moveTo(X(v),Tp); g.lineTo(X(v),H-Bm); g.stroke(); g.fillText(v, X(v)-6, H-Bm+17); }
+  for (let s = 0; s <= ymax; s += 0.5) { g.beginPath(); g.moveTo(L,Y(s)); g.lineTo(W-R,Y(s)); g.stroke(); g.fillText(fr(s,1), L-30, Y(s)+4); }
+  g.strokeStyle = "#1f2d3a"; g.strokeRect(L,Tp,W-L-R,H-Tp-Bm); g.fillText("V (mL)", W/2-20, H-8); g.save(); g.translate(16,H/2+40); g.rotate(-Math.PI/2); g.fillText("σ (mS/cm)",0,0); g.restore();
+  g.fillStyle = "#2980b9"; C.pts.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 7); g.fill(); });
+  if (C.lines) { g.save(); g.beginPath(); g.rect(L,Tp,W-L-R,H-Tp-Bm); g.clip(); g.strokeStyle = "#27ae60"; g.lineWidth = 1.5;
+    C.lines.forEach(l => { g.beginPath(); g.moveTo(X(0), Y(l.p)); g.lineTo(X(20), Y(l.p + 20 * l.m)); g.stroke(); });
+    g.strokeStyle = "#8e44ad"; g.setLineDash([4,4]); [C.i1, C.i2].forEach(v => { g.beginPath(); g.moveTo(X(v),Tp); g.lineTo(X(v),H-Bm); g.stroke(); }); g.setLineDash([]); g.restore(); }
+}
+C.chart = cchart;
+$("cfin").onclick = () => { const n = C.pts.length, vm = n ? C.pts[n-1][0] : 0;
+  if (n < 30 || vm < 18) { msg("cm",`${n} points jusqu'à ${fr(vm,1)} mL : relevez un point tous les 0,5 mL, jusqu'à 20 mL.`,"ko"); return; }
+  if (!C.lines) { msg("cm","Modélisez les trois portions par des droites avant de terminer.","ko"); return; }
+  msg("cm","Dosage terminé.","ok"); finish(4); setTimeout(() => show(5), 900); };
+
+// ---------- titrage pH-métrique (générique)
+function Titr(cfg){
+  const T = { V:0, cur:null, pts:[], busy:false, tg:[], tgV:null, ready:false, started:false, gen:0 };
+  T.init = () => { if (T.started) return; T.started = true;
+    $(cfg.host).innerHTML = `<div id="${cfg.host}p"></div><div id="${cfg.host}t" class="hide"><div class="row">
+      <div class="col" style="flex:0 1 250px"><svg id="${cfg.host}s" width="230" height="330" viewBox="0 0 230 330"></svg></div>
+      <div class="col"><p>pH-mètre : <span class="display" id="${cfg.host}ph">—</span></p>
+       <p>Lecture burette : <span class="display" style="font-size:24px;min-width:140px" id="${cfg.host}vb">0,00<small>mL</small></span></p>
+       <p class="noprint">Verser : <button class="btn small" data-v="1">+ 1,00 mL</button><button class="btn small" data-v="0.5">+ 0,50 mL</button><button class="btn small" data-v="0.2">+ 0,20 mL</button><button class="btn small" data-v="0.1">+ 0,10 mL</button><button class="btn small" data-v="0.05">+ 1 goutte</button></p>
+       <p class="noprint"><button class="btn" data-k="rel">📸 Relever le point (V ; pH)</button> <button class="btn sec" data-k="undo">Annuler le dernier point</button> <button class="btn sec" data-k="csv">📥 Exporter CSV</button> <button class="btn sec" data-k="reset">Recommencer le dosage</button></p><div id="${cfg.host}m"></div></div></div>
+      <div class="row"><div class="col"><h3>Courbe pH = f(V) <label style="font-weight:normal;font-size:13px"><input type="checkbox" data-k="der"> afficher dpH/dV</label> <label style="font-weight:normal;font-size:13px"><input type="checkbox" data-k="tan"> méthode des tangentes</label></h3>
+       <canvas id="${cfg.host}c" width="760" height="380"></canvas><div id="${cfg.host}tg" class="msg info hide"></div><div id="${cfg.host}dv" class="msg info hide"></div></div>
+       <div class="col" style="flex:0 1 240px"><h3>Relevés <span class="pill" id="${cfg.host}n">0 point</span></h3><div class="scroll"><table class="pts" id="${cfg.host}tb"><thead><tr><th>V (mL)</th><th>pH</th></tr></thead><tbody></tbody></table></div></div></div>
+      <p class="noprint"><button class="btn" data-k="fin">Terminer le dosage</button></p></div>`;
+    procedure(cfg.host+"p", cfg.steps, gen(cfg.wrong), () => { msg(cfg.host+"pm","Montage prêt : versez la soude et relevez le pH après chaque ajout.","ok"); $(cfg.host+"t").classList.remove("hide"); T.cur = cfg.ph(0) + 0.01 * gauss(); draw(); });
+    const H = $(cfg.host);
+    H.querySelectorAll("[data-v]").forEach(b => b.onclick = () => verser(+b.dataset.v));
+    H.querySelector("[data-k=rel]").onclick = () => { if (T.busy) { msg(cfg.host+"m","Attendez que la valeur soit stable avant de la relever.","warn"); return; }
+      if (T.pts.length && T.pts[T.pts.length-1][0] === T.V) { msg(cfg.host+"m","Ce volume est déjà relevé.","warn"); return; }
+      T.pts.push([T.V, Math.round(T.cur * 100) / 100]); $(cfg.host+"m").innerHTML = ""; table(); chart(); };
+    H.querySelector("[data-k=undo]").onclick = () => { T.pts.pop(); table(); chart(); };
+    H.querySelector("[data-k=reset]").onclick = () => { if (S.done[cfg.tab]) { msg(cfg.host+"m","Ce dosage est déjà terminé et validé.","info"); return; }
+      T.gen++; T.V = 0; T.pts = []; T.tg = []; T.tgV = null; T.busy = false; T.cur = cfg.ph(0) + 0.01 * gauss(); draw(); table(); chart(); tgInfo();
+      msg(cfg.host+"m","Nouvelle prise d'essai préparée comme la première, burette remplie et ajustée au zéro : recommencez le dosage en resserrant les ajouts près de l'équivalence.","info"); };
+    H.querySelector("[data-k=csv]").onclick = () => { const t = "V (mL);pH\n" + T.pts.map(p => fr(p[0],2) + ";" + fr(p[1],2)).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], {type:"text/csv"})); a.download = `TP4_${cfg.key}_${S.nom.replace(/\s+/g,"_")}.csv`; a.click(); };
+    H.querySelector("[data-k=der]").onchange = () => chart();
+    H.querySelector("[data-k=tan]").onchange = () => { T.tg = []; tgInfo(); chart(); };
+    $(cfg.host+"c").onclick = ev => { if (!H.querySelector("[data-k=tan]").checked || T.pts.length < 3) return;
+      const r = $(cfg.host+"c").getBoundingClientRect(), W = $(cfg.host+"c").width, v = ((ev.clientX - r.left) * W / r.width - 60) / (W - 120) * 25;
+      let best = 0; T.pts.forEach((p,i) => { if (Math.abs(p[0] - v) < Math.abs(T.pts[best][0] - v)) best = i; });
+      if (T.tg.length >= 2) T.tg = []; T.tg.push(best); chart(); tgInfo(); };
+    H.querySelector("[data-k=fin]").onclick = () => { const n = T.pts.length, vm = n ? T.pts[n-1][0] : 0, ve = cfg.veq();
+      if (n < 15) { msg(cfg.host+"m",`Seulement ${n} points : relevez au moins 15 points, resserrés autour de l'équivalence.`,"ko"); return; }
+      const ves = cfg.veqs ? cfg.veqs() : [ve];
+      if (ves.some(e => T.pts.filter(p => Math.abs(p[0] - e) < 1).length < 4)) { msg(cfg.host+"m","Pas assez de points autour de chaque saut de pH : resserrez les ajouts (0,10 à 0,20 mL) près des équivalences.","ko"); return; }
+      if (vm < Math.min(Math.max(...ves) + 3, 24.5)) { msg(cfg.host+"m","Poursuivez le dosage au-delà de l'équivalence (au moins 3 mL après le saut) pour bien définir la courbe.","ko"); return; }
+      msg(cfg.host+"m","Dosage terminé.","ok"); finish(cfg.tab); setTimeout(() => show(cfg.tab + 1), 900); };
+  };
+  function verser(dv){ if (T.V + dv > 25.001) { msg(cfg.host+"m","La burette est vide (25 mL).","warn"); return; }
+    T.V = Math.round((T.V + dv) * 100) / 100; const target = cfg.ph(T.V) + 0.01 * gauss(), start = T.cur, t0 = performance.now(), g0 = T.gen; T.busy = true;
+    const step = t => { if (T.gen !== g0) return; const k = Math.min(1, (t - t0) / 900); T.cur = start + (target - start) * (1 - Math.pow(1 - k, 3)); $(cfg.host+"ph").textContent = fr(T.cur,2); if (k < 1) requestAnimationFrame(step); else { T.cur = target; T.busy = false; } };
+    requestAnimationFrame(step); draw(); }
+  function draw(){ const pH = T.cur, pink = cfg.indic && pH > 8.2 ? Math.min(1, (pH - 8.2) / 1.6) : 0;
+    const col = pink ? `rgba(230,60,150,${0.15 + 0.7 * pink})` : "rgba(225,240,250,0.8)", lvl = 40 + 200 * T.V / 25, hB = 35 + 18 * T.V / 25;
+    $(cfg.host+"s").innerHTML = `<rect x="180" y="0" width="7" height="320" fill="#888"/><rect x="120" y="318" width="100" height="10" fill="#666"/><rect x="118" y="30" width="69" height="7" fill="#555"/>
+      <rect x="100" y="20" width="18" height="230" fill="#f4f8fb" stroke="#567"/><rect x="101" y="${lvl}" width="16" height="${250-lvl}" fill="#eef3e0"/>
+      ${Array.from({length:6},(_,i)=>`<line x1="100" x2="110" y1="${40+i*40}" y2="${40+i*40}" stroke="#345"/><text x="78" y="${44+i*40}" font-size="10">${i*5}</text>`).join("")}
+      <polygon points="100,250 118,250 111,262 107,262" fill="#f4f8fb" stroke="#567"/><rect x="104" y="253" width="10" height="4" fill="#c0392b"/>
+      <path d="M 60 270 L 62 318 Q 62 324 68 324 L 150 324 Q 156 324 156 318 L 158 270" fill="none" stroke="#567" stroke-width="2"/>
+      <path d="M 61.6 ${324-hB} L 62 318 Q 62 323 68 323 L 150 323 Q 155 323 155.4 318 L 156 ${324-hB} Z" fill="${col}"/>
+      <rect x="130" y="230" width="8" height="${95-hB/1.3}" fill="#333"/><rect x="131" y="295" width="6" height="25" fill="#aaa"/>
+      <rect x="92" y="317" width="16" height="4" rx="2" fill="#fff" stroke="#999"/>`;
+    $(cfg.host+"vb").innerHTML = fr(T.V,2) + "<small>mL</small>"; if (pH != null) $(cfg.host+"ph").textContent = fr(pH,2); }
+  function table(){ $(cfg.host+"tb").querySelector("tbody").innerHTML = T.pts.map(p => `<tr><td>${fr(p[0],2)}</td><td>${fr(p[1],2)}</td></tr>`).join(""); $(cfg.host+"n").textContent = T.pts.length + (T.pts.length > 1 ? " points" : " point"); }
+  function slopeAt(i){ const P = T.pts, a = P[Math.max(0,i-1)], b = P[Math.min(P.length-1,i+1)]; return b[0] > a[0] ? (b[1]-a[1])/(b[0]-a[0]) : 0; }
+  function tgInfo(){ const el = $(cfg.host+"tg"), on = $(cfg.host).querySelector("[data-k=tan]").checked; el.classList.toggle("hide", !on); if (!on) return;
+    el.innerHTML = T.tg.length === 0 ? "Méthode des tangentes parallèles : cliquez sur un point de la courbe <b>avant</b> le saut, là où elle s'incurve."
+      : T.tg.length === 1 ? "Cliquez maintenant sur un point <b>après</b> le saut : la seconde tangente est tracée parallèle à la première."
+      : T.tgV != null ? `La droite équidistante coupe la courbe en V = <b>${fr(T.tgV,2)} mL</b>. Comparez avec la méthode de la dérivée.` : "La droite équidistante ne coupe pas la courbe : choisissez d'autres points."; }
+  function chart(canvas){
+    const cv = canvas || $(cfg.host+"c"), g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 60, R = 60, Tp = 18, Bm = 44;
+    g.clearRect(0,0,W,H); g.font = "13px sans-serif"; g.fillStyle = "#1f2d3a";
+    const X = v => L + (W-L-R) * v / 25, Y = p => Tp + (H-Tp-Bm) * (1 - p / 14);
+    g.strokeStyle = "#dde4ea"; g.lineWidth = 1;
+    for (let v = 0; v <= 25; v += 5) { g.beginPath(); g.moveTo(X(v),Tp); g.lineTo(X(v),H-Bm); g.stroke(); g.fillText(v, X(v)-6, H-Bm+17); }
+    for (let p = 0; p <= 14; p += 2) { g.beginPath(); g.moveTo(L,Y(p)); g.lineTo(W-R,Y(p)); g.stroke(); g.fillText(p, L-24, Y(p)+4); }
+    g.strokeStyle = "#1f2d3a"; g.strokeRect(L,Tp,W-L-R,H-Tp-Bm); g.fillText("V (mL)", W/2-20, H-8); g.save(); g.translate(18,H/2+10); g.rotate(-Math.PI/2); g.fillText("pH",0,0); g.restore();
+    g.fillStyle = "#2980b9"; T.pts.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 7); g.fill(); });
+    if ($(cfg.host).querySelector("[data-k=der]").checked || canvas) { const d = []; for (let i = 1; i < T.pts.length; i++) { const [v1,e1] = T.pts[i-1], [v2,e2] = T.pts[i]; if (v2 > v1) d.push([(v1+v2)/2, (e2-e1)/(v2-v1)]); }
+      if (d.length) { const mx = Math.max(...d.map(x=>x[1]), 0.01), Yd = y => Tp + (H-Tp-Bm) * (1 - Math.max(0,y) / mx);
+        g.strokeStyle = "#c0392b"; g.lineWidth = 1.5; g.beginPath(); d.forEach((p,i) => i ? g.lineTo(X(p[0]),Yd(p[1])) : g.moveTo(X(p[0]),Yd(p[1]))); g.stroke();
+        g.fillStyle = "#c0392b"; g.fillText("dpH/dV (mL⁻¹)", W-R-110, Tp+14); g.fillText(fr(mx,1), W-R+6, Tp+10);
+        const pk = dPeaks(d, false, cfg.veqs ? cfg.veqs().length : 1); g.save(); g.strokeStyle = "#c0392b"; g.setLineDash([5,4]); g.lineWidth = 1;
+        pk.forEach(p => { g.beginPath(); g.moveTo(X(p[0]), Tp); g.lineTo(X(p[0]), H-Bm); g.stroke(); g.fillText(fr(p[0],2) + " mL", X(p[0]) + 4, H-Bm-8); }); g.restore();
+        if (!canvas) { $(cfg.host+"dv").innerHTML = dText(pk); $(cfg.host+"dv").classList.remove("hide"); } } }
+    if (!canvas && !$(cfg.host).querySelector("[data-k=der]").checked) $(cfg.host+"dv").classList.add("hide");
+    T.tgV = null;
+    if ($(cfg.host).querySelector("[data-k=tan]").checked && T.tg.length) { const P = T.pts, [v1,e1] = P[T.tg[0]], s1 = slopeAt(T.tg[0]);
+      g.save(); g.beginPath(); g.rect(L,Tp,W-L-R,H-Tp-Bm); g.clip();
+      const line = (b, col, dash) => { g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash(dash || []); g.beginPath(); g.moveTo(X(0),Y(b)); g.lineTo(X(25),Y(b+s1*25)); g.stroke(); g.setLineDash([]); };
+      const b1 = e1 - s1 * v1; line(b1, "#27ae60"); g.fillStyle = "#27ae60"; g.beginPath(); g.arc(X(v1),Y(e1),6,0,7); g.fill();
+      if (T.tg.length === 2) { const [v2,e2] = P[T.tg[1]], b2 = e2 - s1 * v2, bm = (b1 + b2) / 2; line(b2, "#27ae60"); line(bm, "#8e44ad", [6,4]); g.beginPath(); g.arc(X(v2),Y(e2),6,0,7); g.fill();
+        for (let i = 1; i < P.length; i++) { const f0 = P[i-1][1] - (bm + s1*P[i-1][0]), f1 = P[i][1] - (bm + s1*P[i][0]); if (f0 === 0 || f0 * f1 < 0) { T.tgV = P[i-1][0] + (P[i][0]-P[i-1][0]) * f0 / (f0 - f1); break; } }
+        if (T.tgV != null) { g.strokeStyle = "#8e44ad"; g.setLineDash([3,3]); g.beginPath(); g.moveTo(X(T.tgV),Tp); g.lineTo(X(T.tgV),H-Bm); g.stroke(); g.setLineDash([]); } }
+      g.restore(); }
+  }
+  T.chart = chart; return T;
+}
+// ---------- 5 étalonnage pH-mètre
+const PC = [
+ {t:"Rincer l'électrode à l'eau distillée et l'essuyer délicatement"},
+ {t:"Plonger l'électrode dans la solution étalon de pH 7 et valider la première valeur", why:"Le pH-mètre mesure une tension proportionnelle au pH : il faut deux points pour déterminer la droite (ordonnée et pente)."},
+ {t:"Rincer l'électrode à l'eau distillée"},
+ {t:"Plonger l'électrode dans la solution étalon de pH 4 et valider la seconde valeur"},
+ {t:"Rincer l'électrode ; vérifier la pente affichée (proche de 100 %)", q:"Pourquoi faut-il deux solutions étalons ?", c:["La tension mesurée est une fonction affine du pH : deux points fixent la pente et l'ordonnée à l'origine","Pour faire la moyenne de deux mesures","Une seule suffit, la seconde est une vérification facultative"], g:0, fb:"E = a − b pH : deux inconnues (a et b), donc deux étalons."}];
+const WC = {0:"Rincez d'abord l'électrode.",1:"Commencez par l'étalon de pH 7 (point d'ancrage).",2:"Rincez l'électrode entre deux solutions étalons pour ne pas les contaminer.",3:"Passez ensuite à l'étalon de pH 4.",4:"Vérifiez la pente en fin d'étalonnage."};
+
+procedure("pcal", PC, gen(WC), () => { msg("pcalm","pH-mètre étalonné.","ok"); finish(5); });
+
+// ---------- 6 acide phosphorique
+const TP = Titr({ host:"tp", key:"phosphorique", tab:6, indic:false, ph:V=>pHP(V), veq:P1, veqs:()=>[P1(),P2()], steps:[
+ {t:"Remplir la burette de soude et ajuster le zéro (après rinçage et purge de la bulle)"},
+ {t:"Prélever 10,0 mL d'acide phosphorique à la pipette jaugée et les verser dans le bécher"},
+ {t:"Ajouter environ 40 mL d'eau distillée pour que l'électrode trempe", q:"Ce volume d'eau doit-il être précis ?", c:["Non : il ne modifie pas la quantité d'acide, donc pas les volumes équivalents","Oui, sinon les volumes équivalents changent","Oui, car il fixe le pK_a"], g:0, fb:"Non : seule la quantité d'acide fixe les volumes équivalents."},
+ {t:"Plonger l'électrode étalonnée (rincée), placer le barreau aimanté et lancer une agitation modérée"}],
+ wrong:{0:"Préparez d'abord la burette.",1:"Prélevez la prise d'essai.",2:"Ajoutez l'eau pour que l'électrode trempe.",3:"Installez l'électrode et l'agitation."} });
+
+// ---------- 7 carnet
+let CARNET = [];
+function phAt(T, v){ const P = T.pts; for (let i = 1; i < P.length; i++) if (P[i][0] >= v) { const [a,ea] = P[i-1], [b,eb] = P[i]; return ea + (eb-ea) * (v-a) / (b-a); } return null; }
+function buildCarnet(){ if (CARNET.length || !S.done[6]) return;
+  const k = 1413 / S.G, cP1 = S.Cb * P1() / 10, cP2 = S.Cb * P2() / 20, cPm = (cP1 + cP2) / 2, pka2 = phAt(TP, (P1() + P2()) / 2);
+  CARNET = [
+   ["Constante de cellule k","cm⁻¹", k, 0.01, "k = σ(étalon)/G."],
+   ["V₁ (intersection des droites 1 et 2)","mL", V1(), 0.04, "Intersection des deux premières droites."],
+   ["V₂ (intersection des droites 2 et 3)","mL", V2(), 0.03, "Intersection des deux dernières droites."],
+   ["c(HCl)","mol/L", S.cH, 0.04, "c(HCl) × 10,0 = c_b × V₁."],
+   ["c(CH₃COOH)","mol/L", S.cA, 0.05, "c(CH₃COOH) × 10,0 = c_b × (V₂ − V₁)."],
+   ["V_éq1 de l'acide phosphorique","mL", P1(), 0.02, "Premier saut : H₃PO₄ + OH⁻ → H₂PO₄⁻ + H₂O."],
+   ["V_éq2 de l'acide phosphorique","mL", P2(), 0.02, "Second saut ; V_éq2 ≈ 2 V_éq1."],
+   ["c(H₃PO₄), moyenne des deux sauts","mol/L", cPm, 0.025, "c = c_b V_éq1/10,0 et c = c_b V_éq2/(2 × 10,0)."],
+   ["Écart relatif avec 0,0750 mol/L","%", (cPm - 0.075) / 0.075 * 100, null, "Écart (%) = (c − 0,0750)/0,0750 × 100.", 2.5],
+   ["pK_a2 lu à (V_éq1 + V_éq2)/2","", pka2, null, "Lisez le pH sur la courbe à mi-chemin des deux équivalences.", 0.12]];
+  $("carnet").innerHTML = CARNET.map((c,i)=>`<tr><td>${c[0]}</td><td><input type="text" id="c${i}"> ${c[1]}</td><td class="res" id="r${i}"></td></tr>`).join("");
+}
+$("verif").onclick = () => { let ok = 0;
+  CARNET.forEach((c,i) => { const v = num($("c"+i).value); if (isNaN(v)) { $("r"+i).innerHTML = ""; return; }
+    const good = c[3] != null ? Math.abs(v - c[2]) <= c[3] * Math.abs(c[2]) : Math.abs(v - c[2]) <= c[5]; if (good) ok++;
+    $("r"+i).innerHTML = good ? '<span style="color:#1e8449">✔ cohérent avec vos mesures</span>' : tropArrondi($("c"+i).value, c[2]) ? '<span style="color:#c0392b">✘ à revoir</span> – <i>valeur juste mais trop arrondie : gardez au moins 3 chiffres significatifs (2 décimales pour un pH ou un pK<sub>a</sub>).</i>' : `<span style="color:#c0392b">✘ à revoir</span> – <i>${c[4]}</i>`; });
+  msg("m7", `${ok} / ${CARNET.length} résultats cohérents.` + (ok === CARNET.length ? " Bravo ! Imprimez votre carnet en PDF : il est à déposer avec votre rendu." : ""), ok === CARNET.length ? "ok" : "info");
+  if (ok === CARNET.length) finish(7); };
+$("print").onclick = () => { const c1 = document.createElement("canvas"), c2 = document.createElement("canvas"); [c1,c2].forEach(c => { c.width = 760; c.height = 380; }); C.chart(c1); TP.chart(c2);
+  $("printzone").innerHTML = `<p><b>${S.nom}</b> ${S.grp ? "· " + S.grp : ""} · ${new Date().toLocaleDateString("fr-FR")}</p>
+   <p>Soude : c = ${fr(S.Cb,4)} mol/L ; étalonnage : G = ${S.G} µS.</p>
+   <p><b>Conductimétrie du mélange</b></p><img src="${c1.toDataURL()}" style="width:100%;max-width:640px"><p><b>pH-métrie de l'acide phosphorique</b></p><img src="${c2.toDataURL()}" style="width:100%;max-width:640px">`;
+  document.querySelectorAll("#carnet input").forEach(i => i.setAttribute("value", i.value)); window.print(); };
+
+// ---------- 8 quiz
+const QZ = [
+ ["Que mesure physiquement la cellule d'un conductimètre ?", ["Une conductance G ; σ = k·G","Directement la conductivité","Une tension proportionnelle au pH"], 0, "La constante de cellule k relie G à σ ; on la détermine avec un étalon."],
+ ["Quel acide est dosé en premier dans le mélange HCl + CH₃COOH ?", ["L'acide chlorhydrique (K = 10¹⁴)","L'acide acétique","Les deux en même temps"], 0, "La réaction de constante la plus grande a lieu d'abord ; CH₃COOH + OH⁻ a K = 10⁹·²⁵."],
+ ["Pourquoi σ diminue-t-elle au début du dosage ?", ["H₃O⁺, très conducteur, est remplacé par Na⁺, peu conducteur","La solution se dilue","Les ions Cl⁻ disparaissent"], 0, "λ°(H₃O⁺) = 34,98 contre 5,01 mS·m²/mol pour Na⁺."],
+ ["Pourquoi σ augmente-t-elle fortement après la seconde équivalence ?", ["OH⁻ (très conducteur) et Na⁺ s'accumulent","H₃O⁺ réapparaît","L'acide acétique se dissocie"], 0, "La soude en excès n'est plus consommée."],
+ ["Comment repère-t-on les équivalences sur la courbe σ = f(V) ?", ["Par l'intersection des droites de deux portions successives","Au minimum de la courbe uniquement","Par la méthode des tangentes parallèles"], 0, "Chaque portion est linéaire grâce à la grande dilution initiale."],
+ ["Combien de sauts de pH observe-t-on pour l'acide phosphorique ?", ["Deux : la troisième acidité (pK_a3 = 12,4) est trop faible","Trois","Un seul"], 0, "K₃ = 10¹⁴⁻¹²·⁴ ≈ 40 : réaction très incomplète."],
+ ["Quelle relation lie les volumes équivalents de l'acide phosphorique ?", ["V_éq2 = 2 V_éq1","V_éq2 = 3 V_éq1","V_éq2 = V_éq1 + 1 mL"], 0, "Chaque acidité consomme la même quantité de soude."],
+ ["Où lit-on pK_a2 ?", ["Au pH du point d'abscisse (V_éq1 + V_éq2)/2","Au pH initial","Au premier point équivalent"], 0, "À mi-chemin, [H₂PO₄⁻] = [HPO₄²⁻]."]];
+let score = 0;
+$("quiz").innerHTML = QZ.map((q,i)=>`<div class="q" id="q${i}"><b>${i+1}. ${q[0]}</b>${q[1].map((c,j)=>`<label><input type="radio" name="qz${i}" value="${j}"> ${c}</label>`).join("")}<div id="qf${i}"></div></div>`).join("");
+QZ.forEach((q,i) => { const box = $("q"+i), labs = [...box.querySelectorAll("label")]; labs.sort(() => Math.random() - 0.5).forEach(l => box.insertBefore(l, $("qf"+i))); });
+QZ.forEach((q,i) => document.querySelectorAll(`input[name=qz${i}]`).forEach(r => r.onchange = () => { const box = $("q"+i); if (box.dataset.done) return; box.dataset.done = 1;
+  const g = +r.value === q[2]; if (g) score++;
+  box.querySelectorAll("label").forEach(l => { const inp = l.querySelector("input"); inp.disabled = true; if (+inp.value === q[2]) l.classList.add("good"); else if (inp === r) l.classList.add("bad"); });
+  $("qf"+i).innerHTML = `<div class="msg ${g?"ok":"ko"}">${q[3]}</div>`; $("score").textContent = score + " / " + QZ.length;
+  if (document.querySelectorAll("#quiz [data-done]").length === QZ.length) finish(8); }));
+
+// ---------- 9 fin
+const FIN = [["🧪","Électrode de pH rincée et remise dans sa solution de conservation",1],["🔬","Cellule de conductimétrie rincée à l'eau distillée et rangée",1],["🧽","Burettes vidées et rincées à l'eau distillée",1],["🔌","Appareils et agitateur éteints",1],["🛢️","Solutions dosées versées dans le bidon de récupération",1],
+ ["📦","Électrode de pH rangée à sec",0],["↩️","Restes de soude reversés dans le flacon d'origine",0],["🧲","Barreau aimanté laissé dans le bécher",0],["🚰","Solutions acides versées à l'évier sans dilution",0]];
+$("fin").innerHTML = FIN.map((e,i)=>`<label id="f${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("fin").querySelectorAll("input").forEach(c=>c.onchange=()=>$("f"+c.dataset.i).classList.toggle("sel",c.checked));
+$("finok").onclick = () => { const sel = [...$("fin").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = FIN.filter((e,i)=>e[2]&&!sel.includes(i)), faux = sel.filter(i=>!FIN[i][2]);
+  if (!manque.length && !faux.length) { finish(9); msg("m9",`Paillasse rangée. TP terminé ! Quiz : ${score} / ${QZ.length}. N'oubliez pas d'imprimer votre carnet (onglet 7) en PDF : il est à déposer avec votre rendu.`,"ok"); return; }
+  msg("m9",(manque.length?`Il manque ${manque.length} opération(s). `:"")+(faux.length?"Erreur : "+faux.map(i=>FIN[i][1]).join(" ; ")+".":""),"ko"); };
+
+buildNav();
+</script>
+<script>
+// ===================== GLISSER-DÉPOSER (tablette et souris) =====================
+(function(){
+"use strict";
+const css = document.createElement("style");
+css.textContent = `.step,.q label{touch-action:none;user-select:none;-webkit-user-select:none}
+.dz{border:2px dashed #2980b9;border-radius:10px;padding:10px 12px;margin:8px 0;color:#2980b9;background:#f4f9fd;text-align:center;font-size:14px;transition:background .15s}
+.dz.hot{background:#d6eaf8;border-style:solid}
+.dz small{display:block;color:#7f8c8d;font-size:12px}
+.dg-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(-2deg);max-width:80vw}
+.dg-src{opacity:.35}
+.q label.chosen{outline:2px solid #2980b9;border-radius:6px}
+@media print{.dz{display:none}}`;
+document.head.appendChild(css);
+const touch = matchMedia("(pointer: coarse)").matches;
+const T_STEP = touch ? "⬇ Glissez ici l'étape suivante" : "⬇ Glissez ici l'étape suivante <small>ou cliquez directement sur le bon bouton</small>";
+const T_ANS = touch ? "⬇ Glissez ici votre réponse" : "⬇ Glissez ici votre réponse <small>ou cochez-la</small>";
+
+// ----- zones de dépôt : procédures (ul.log + #idb) et questions (.q avec boutons radio)
+function refresh(){
+  document.querySelectorAll("ul.log[id]").forEach(ul => {
+    const host = ul.id.slice(0, -1), b = document.getElementById(host + "b"); if (!b) return;
+    let dz = document.getElementById(host + "dz");
+    if (!dz) { dz = document.createElement("div"); dz.id = host + "dz"; dz.className = "dz"; dz.dataset.kind = "step"; dz.dataset.host = host; dz.innerHTML = T_STEP; ul.after(dz); }
+    dz.style.display = b.querySelector(".step") ? "" : "none";
+  });
+  document.querySelectorAll(".q").forEach(q => {
+    const radios = q.querySelectorAll("input[type=radio]"); if (!radios.length) return;
+    const active = [...radios].some(r => !r.disabled);
+    let dz = q.querySelector(":scope > .dz");
+    if (!dz && active) { dz = document.createElement("div"); dz.className = "dz"; dz.dataset.kind = "ans"; dz.innerHTML = T_ANS;
+      const first = q.querySelector("label"); first.before(dz); }
+    if (dz && !active) dz.remove();
+  });
+}
+new MutationObserver(() => { clearTimeout(refresh.t); refresh.t = setTimeout(refresh, 30); }).observe(document.body, { childList: true, subtree: true });
+refresh();
+
+// ----- glisser (événements pointer : doigt, stylet, souris)
+let drag = null, suppress = false;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest(".step, .q label"); if (!el) return;
+  if (el.matches("label") && el.querySelector("input:disabled")) return;
+  if (e.button !== 0 && e.pointerType === "mouse") return;
+  drag = { el, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId, q: el.closest(".q") };
+}, true);
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 8) return; drag.on = true;
+    const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true); g.classList.add("dg-ghost"); g.style.width = r.width + "px";
+    drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; document.body.appendChild(g); drag.g = g; drag.el.classList.add("dg-src");
+    try { drag.el.releasePointerCapture(e.pointerId); } catch (_) {} }
+  drag.g.style.left = (e.clientX - drag.ox) + "px"; drag.g.style.top = (e.clientY - drag.oy) + "px";
+  const t = target(e); document.querySelectorAll(".dz.hot").forEach(d => d !== t && d.classList.remove("hot")); if (t) t.classList.add("hot");
+  // défilement automatique près des bords
+  if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 60) window.scrollBy(0, 12);
+  e.preventDefault();
+}, { passive: false });
+function target(e){ const el = document.elementFromPoint(e.clientX, e.clientY); const dz = el && el.closest(".dz"); if (!dz) return null;
+  if (drag.el.matches(".step") && dz.dataset.kind === "step") return dz;
+  if (drag.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === drag.q) return dz;
+  return null; }
+function end(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; if (!d.on) return;
+  d.g.remove(); d.el.classList.remove("dg-src"); document.querySelectorAll(".dz.hot").forEach(x => x.classList.remove("hot"));
+  suppress = true; setTimeout(() => suppress = false, 50);
+  const dz = (() => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest(".dz"); })();
+  if (!dz || e.type !== "pointerup") return;
+  if (d.el.matches(".step") && dz.dataset.kind === "step") { suppress = false; d.el.click(); }
+  else if (d.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === d.q) {
+    const r = d.el.querySelector("input[type=radio]"); r.checked = true;
+    d.q.querySelectorAll("label").forEach(l => l.classList.remove("chosen")); d.el.classList.add("chosen");
+    dz.innerHTML = "✔ " + d.el.textContent.trim();
+    if (typeof r.onchange === "function") r.onchange({ target: r }); else r.dispatchEvent(new Event("change", { bubbles: true }));
+    const v = d.q.querySelector("button"); if (v && !r.onchange) setTimeout(() => v.click(), 250);
+  }
+}
+document.addEventListener("pointerup", end, true);
+document.addEventListener("pointercancel", end, true);
+document.addEventListener("click", e => { if (suppress) { e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+})();
+
+</script>
+</body>
+</html>

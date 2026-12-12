@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP1 Préparation de solutions – Paillasse virtuelle</title>
+<style>
+:root{--bleu:#2980b9;--fonce:#1f2d3a;--gris:#eef2f5;--bord:#cfd8e3;--ok:#1e8449;--ko:#c0392b;--warn:#d68910;--violet:#7d1f74;--bg:#f7f9fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--fonce);font-size:15px;line-height:1.45}
+header{background:var(--fonce);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .who{margin-left:auto;font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;padding:8px 12px 0;background:#dfe7ee;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+nav button{border:none;background:#c9d6e2;color:var(--fonce);padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px}
+nav button.on{background:var(--bg);font-weight:600}
+nav button.done::after{content:" ✔";color:var(--ok)}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{color:var(--bleu);margin:0 0 10px;font-size:20px}
+h3{margin:12px 0 8px;font-size:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.col{flex:1 1 320px;min-width:0}
+.btn{border:1px solid var(--bleu);background:var(--bleu);color:#fff;padding:8px 12px;border-radius:7px;cursor:pointer;font-size:14px;margin:3px 4px 3px 0}
+.btn.sec{background:#fff;color:var(--bleu)}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.step{display:block;width:100%;text-align:left;background:#fff;color:var(--fonce);border:1px solid var(--bord)}
+.step:hover:not(:disabled){border-color:var(--bleu);background:#f2f8fc}
+.msg{padding:9px 12px;border-radius:7px;margin:8px 0;font-size:14px}
+.msg.ok{background:#e8f6ee;border-left:4px solid var(--ok)}
+.msg.ko{background:#fdecea;border-left:4px solid var(--ko)}
+.msg.info{background:#eaf2f8;border-left:4px solid var(--bleu)}
+.msg.warn{background:#fef5e7;border-left:4px solid var(--warn)}
+.log{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.log li{padding:4px 0 4px 22px;position:relative}
+.log li::before{content:"✔";position:absolute;left:2px;color:var(--ok)}
+.display{font-family:"Consolas","DejaVu Sans Mono",monospace;background:#16232e;color:#7CFC9A;font-size:30px;padding:10px 16px;border-radius:8px;text-align:right;letter-spacing:1px;min-width:190px;display:inline-block}
+.display small{font-size:14px;color:#9fb3c8;margin-left:6px}
+.epi{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.epi label{border:2px solid var(--bord);border-radius:9px;padding:10px;cursor:pointer;display:flex;gap:8px;align-items:center;background:#fff;font-size:14px}
+.epi input{transform:scale(1.2)}
+.epi label.sel{border-color:var(--bleu);background:#f2f8fc}
+.big{font-size:28px}
+table.pts{border-collapse:collapse;width:100%;font-size:14px}
+table.pts th,table.pts td{border:1px solid var(--bord);padding:4px 8px;text-align:right}
+table.pts th{background:var(--gris)}
+.scroll{max-height:290px;overflow:auto}
+canvas{width:100%;background:#fff;border:1px solid var(--bord);border-radius:8px}
+.carnet td{padding:6px 6px;vertical-align:middle}
+.carnet input[type=text]{width:130px;padding:6px;border:1px solid var(--bord);border-radius:6px;font-size:14px}
+.carnet .res{font-size:13px}
+input.txt,textarea{padding:7px;border:1px solid var(--bord);border-radius:6px;font-size:14px;width:100%;font-family:inherit}
+.q{border:1px solid var(--bord);border-radius:8px;padding:10px 12px;margin:10px 0}
+.q label{display:block;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label.good{background:#e8f6ee}.q label.bad{background:#fdecea}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;background:var(--gris);font-size:12px;margin-left:6px}
+.svgwrap{display:flex;justify-content:center;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.choice label{display:inline-block;margin-right:14px;cursor:pointer}
+.hide{display:none}
+footer{text-align:center;font-size:12px;color:#7f8c8d;padding:14px}
+@media print{
+ header,nav,.noprint,footer{display:none!important}
+ body{background:#fff}
+ .card{border:none;padding:0}
+ section{display:none!important}
+ section.printme{display:block!important}
+ #printzone{display:block!important}
+}
+</style>
+
+<style>
+.bal{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px;background:#eef2f5;margin-left:4px}
+.tag.open{background:#fdecea;color:#c0392b}.tag.closed{background:#e8f6ee;color:#1e8449}
+.grp{border:1px solid var(--bord);border-radius:8px;padding:8px 10px;margin:8px 0}
+.grp b{display:block;margin-bottom:4px;font-size:13px;color:#567}
+table.tab{border-collapse:collapse;font-size:13px}
+table.tab td,table.tab th{border:1px solid var(--bord);padding:3px 8px;text-align:right}
+table.tab th{background:var(--gris)}
+</style>
+</head>
+<body>
+<header>
+ <h1>TP1 – Préparation de solutions · Paillasse virtuelle</h1>
+ <span class="pill" style="background:#2980b9;color:#fff">BUT1 GCGP – IUT d'Aix-Marseille</span>
+ <span class="who" id="who">Non identifié</span>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="s0" class="card">
+ <h2>Accueil</h2>
+ <p>Vous allez réaliser le TP1 sur une paillasse virtuelle : préparation par pesée de deux solutions éthanol/eau, d'une dilution, puis mesure de leur masse volumique au densimètre électronique. Les valeurs mesurées dépendent de <b>vos</b> gestes et de <b>votre</b> nom.</p>
+ <div class="row">
+  <div class="col"><label>Nom et prénom<br><input class="txt" id="nom" placeholder="DUPONT Marie"></label></div>
+  <div class="col"><label>Groupe de TP<br><input class="txt" id="grp" placeholder="TP1"></label></div>
+ </div>
+ <p class="noprint"><button class="btn" id="go">Commencer</button></p>
+ <div id="m0"></div>
+ <div class="msg info">Déroulé : <b>1</b> Vestiaire → <b>2</b> Solution S1 (w = 0,20) → <b>3</b> Solution S2 (x = 0,20) → <b>4</b> Dilution D → <b>5</b> Densimètre → <b>6</b> Carnet de calculs → <b>7</b> Quiz → <b>8</b> Fin de séance. La progression n'est pas enregistrée : allez au bout en une fois, puis imprimez votre carnet en PDF : il est à déposer avec votre rendu.</div>
+ <div class="msg warn"><b>Attention :</b> l'éthanol est volatil. Une bouteille laissée ouverte perd de l'éthanol par évaporation, et la balance l'affiche.</div>
+</section>
+
+<section id="s1" class="card hide">
+ <h2>1. Vestiaire : équipements de protection</h2>
+ <p>Vous allez manipuler de l'éthanol (liquide et vapeurs très inflammables, irritant pour les yeux). Sélectionnez <b>uniquement</b> les équipements et précautions nécessaires.</p>
+ <div class="epi" id="epi"></div>
+ <p class="noprint"><button class="btn" id="epiok">Entrer dans la salle de TP</button></p>
+ <div id="m1"></div>
+</section>
+
+<section id="s2" class="card hide">
+ <h2>2. Solution S1 : 50 g de fraction massique w = 0,20</h2>
+ <div class="msg info">Données : M(éthanol) = 46,07 g/mol ; M(eau) = 18,02 g/mol. Préparation par pesée dans une bouteille à vis tarée : l'éthanol d'abord, puis l'eau.</div>
+ <div class="row"><div class="col">
+  <h3>Calcul préalable</h3>
+  <p>m(éthanol) (g) : <input class="txt" style="width:90px" id="c2e"> m(eau) (g) : <input class="txt" style="width:90px" id="c2w"> <button class="btn small" id="c2ok">Valider</button></p>
+  <div id="c2m"></div>
+ </div></div>
+ <div id="p2" class="hide"></div>
+</section>
+
+<section id="s3" class="card hide">
+ <h2>3. Solution S2 : environ 50 g de fraction molaire x = 0,20</h2>
+ <div class="msg info">Convertissez d'abord la fraction molaire en fraction massique : w = x M<sub>E</sub> / (x M<sub>E</sub> + (1 − x) M<sub>W</sub>).</div>
+ <div class="row"><div class="col">
+  <h3>Calcul préalable</h3>
+  <p>m(éthanol) (g) : <input class="txt" style="width:90px" id="c3e"> m(eau) (g) : <input class="txt" style="width:90px" id="c3w"> <button class="btn small" id="c3ok">Valider</button></p>
+  <div id="c3m"></div>
+ </div></div>
+ <div id="p3" class="hide"></div>
+</section>
+
+<section id="s4" class="card hide">
+ <h2>4. Dilution D : diluer S1 pour obtenir w = 0,10 (50 g)</h2>
+ <div class="msg info">Dilution par pesée : on pèse la solution mère S1 dans une bouteille tarée, puis on complète à l'eau jusqu'à la masse totale.</div>
+ <div class="row"><div class="col">
+  <h3>Calcul préalable</h3>
+  <p>m(S1) à peser (g) : <input class="txt" style="width:90px" id="c4e"> masse totale (g) : <input class="txt" style="width:90px" id="c4w"> <button class="btn small" id="c4ok">Valider</button></p>
+  <div id="c4m"></div>
+ </div></div>
+ <div id="p4" class="hide"></div>
+</section>
+
+<section id="s5" class="card hide">
+ <h2>5. Masse volumique au densimètre électronique</h2>
+ <div class="row">
+  <div class="col" style="flex:0 1 300px"><div class="svgwrap"><svg id="dma" width="260" height="330" viewBox="0 0 260 330"></svg></div></div>
+  <div class="col">
+   <div class="grp"><b>Solution à mesurer</b><div class="choice" id="solch"></div></div>
+   <p class="noprint">
+    <button class="btn small sec" id="rw">Rincer la cellule à l'eau distillée</button>
+    <button class="btn small sec" id="rs">Rincer la cellule avec la solution</button><br>
+    <button class="btn small" id="fl">Remplir lentement</button>
+    <button class="btn small" id="ff">Remplir rapidement</button>
+    <button class="btn small" id="nt">📸 Noter la mesure</button></p>
+   <div id="m5"></div>
+   <h3>Mesures notées</h3>
+   <table class="tab" id="tm"><thead><tr><th>Solution</th><th>ρ (g/cm³)</th><th>θ (°C)</th></tr></thead><tbody></tbody></table>
+   <p class="noprint"><button class="btn" id="dmaok">Terminer les mesures</button></p>
+  </div>
+ </div>
+</section>
+
+<section id="s6" class="card hide printme">
+ <h2>6. Carnet de calculs</h2>
+ <div id="printzone"></div>
+ <p class="noprint">Saisissez vos résultats (virgule ou point acceptés), puis vérifiez. La vérification indique seulement si votre résultat est cohérent avec <b>vos</b> pesées et <b>vos</b> mesures.</p>
+ <div class="row">
+  <div class="col"><table class="carnet" id="carnet"></table></div>
+  <div class="col" style="flex:0 1 260px"><b>Table : ρ des mélanges éthanol/eau à 20 °C</b><table class="tab" id="tab20" style="margin-top:6px"></table></div>
+ </div>
+ <h3>Interprétation</h3>
+ <textarea id="interp" rows="4" placeholder="Comparez ρ mesurée et ρ théorique : sens de l'écart, rôle de la température, autres sources d'erreur."></textarea>
+ <p class="noprint"><button class="btn" id="verif">✓ Vérifier mes calculs</button> <button class="btn sec" id="print">🖨️ Imprimer / exporter en PDF</button></p>
+ <div id="m6"></div>
+</section>
+
+<section id="s7" class="card hide">
+ <h2>7. Quiz <span class="pill" id="score">0 / 8</span></h2>
+ <div id="quiz"></div>
+</section>
+
+<section id="s8" class="card hide">
+ <h2>8. Fin de séance</h2>
+ <p>Sélectionnez les opérations de rangement correctes, puis validez.</p>
+ <div id="fin" class="epi"></div>
+ <p class="noprint"><button class="btn" id="finok">Valider la fin de séance</button></p>
+ <div id="m8"></div>
+</section>
+</main>
+<footer>TP1 Préparation de solutions – paillasse virtuelle · BUT1 GCGP · IUT d'Aix-Marseille · 2026-2027</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fr = (x, n) => x.toFixed(n).replace(".", ",");
+const num = s => parseFloat(String(s).replace(",", ".").replace(/\s/g, ""));
+const msg = (el, t, cls) => { $(el).innerHTML = `<div class="msg ${cls}">${t}</div>`; };
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rnd = Math.random;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- données physico-chimiques
+const ME = 46.07, MW = 18.02;
+const W = [0,.05,.1,.15,.2,.25,.3,.35,.4,.45,.5,.55,.6,.65,.7,.75,.8,.85,.9,.95,1];
+const RHO = [998.20,989.38,981.87,975.14,968.64,961.68,953.82,944.94,935.18,924.72,913.84,902.58,891.13,879.48,867.66,855.64,843.44,830.95,817.97,804.24,789.34];
+const AW = [0,.1,.2,.3,.4,.5,.6,.7,.8,1], AL = [-.21,-.26,-.36,-.55,-.70,-.80,-.85,-.88,-.90,-.93];
+function interp(x, X, Y){ if (x <= X[0]) return Y[0]; for (let i = 1; i < X.length; i++) if (x <= X[i]) return Y[i-1] + (Y[i]-Y[i-1]) * (x - X[i-1]) / (X[i] - X[i-1]); return Y[Y.length-1]; }
+const rho20 = w => interp(w, W, RHO);
+const rhoT = (w, T) => rho20(w) + interp(w, AW, AL) * (T - 20);
+const w2x = w => (w / ME) / (w / ME + (1 - w) / MW);
+const x2w = x => x * ME / (x * ME + (1 - x) * MW);
+
+// ---------- état
+const S = { nom: "", grp: "", done: Array(9).fill(false), T: 21, off: 0, sol: {}, mes: [] };
+const TABS = ["Accueil","1 Vestiaire","2 Solution S1","3 Solution S2","4 Dilution D","5 Densimètre","6 Carnet","7 Quiz","8 Fin"];
+let cur = 0;
+function buildNav(){
+  $("nav").innerHTML = TABS.map((t,i)=>`<button data-i="${i}" class="${i===cur?"on":""} ${S.done[i]&&i>0?"done":""}" ${unlocked(i)?"":"disabled"}>${t}</button>`).join("");
+  $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+}
+function unlocked(i){ if(i===0) return true; if(!S.nom) return false; const need = i>=7 ? 5 : i-1; for(let k=1;k<=need;k++) if(!S.done[k]) return false; return true; }
+function show(i){ cur=i; for(let k=0;k<9;k++) $("s"+k).classList.toggle("hide",k!==i); buildNav(); window.scrollTo(0,0); if(i===5) dmaInit(); if(i===6) buildCarnet(); }
+function finish(i){ S.done[i]=true; buildNav(); }
+window.addEventListener("beforeunload", e => { if (window.DEMO || !S.nom) return; e.preventDefault(); e.returnValue = ""; });
+function tropArrondi(s, ref){ const t = String(s).trim().replace(",", ".").replace(/\s/g, ""), m = t.match(/^[-+]?\d*(?:\.(\d*))?(?:e([-+]?\d+))?$/i);
+  if (!m || !/\d/.test(t)) return false; const unit = Math.pow(10, +(m[2] || 0) - (m[1] || "").length); return Math.abs(parseFloat(t) - ref) <= 0.5 * unit * 1.001; }
+const NF = {};
+function rate(id, hint, detail){ NF[id] = (NF[id] || 0) + 1; msg(id, NF[id] >= 5 ? hint + "<br><b>Calcul détaillé</b> : " + detail + " Saisissez ce résultat pour continuer." : hint, "ko"); }
+
+$("go").onclick = () => {
+  const n = $("nom").value.trim(); if (n.length < 3) { msg("m0","Saisissez votre nom et votre prénom.","ko"); return; }
+  S.nom = n; S.grp = $("grp").value.trim(); rnd = mulberry(hash(n.toUpperCase()));
+  S.T = Math.round((19.5 + 3 * rnd()) * 10) / 10; S.off = 0.00025 * gauss();
+  $("who").textContent = n + (S.grp ? " · " + S.grp : ""); S.done[0] = true; show(1);
+};
+
+// ---------- 1 EPI
+const EPI = [["🥼","Blouse en coton fermée",1],["🥽","Lunettes de sécurité",1],["🧤","Gants nitrile",1],["🔥","Aucune flamme ni source de chaleur à proximité",1],
+  ["🕶️","Lunettes de soleil",0],["😷","Masque à cartouche",0],["🩴","Sandales",0],["🧥","Doudoune synthétique",0],["🍳","Gants de cuisine",0],["🕯️","Bec Bunsen allumé pour chauffer la paillasse",0]];
+$("epi").innerHTML = EPI.map((e,i)=>`<label id="e${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("epi").querySelectorAll("input").forEach(c=>c.onchange=()=>$("e"+c.dataset.i).classList.toggle("sel",c.checked));
+$("epiok").onclick = () => {
+  const sel = [...$("epi").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = EPI.filter((e,i)=>e[2]&&!sel.includes(i)).map(e=>e[1]), trop = sel.filter(i=>!EPI[i][2]).map(i=>EPI[i][1]);
+  if (!manque.length && !trop.length) { msg("m1","Tenue et paillasse conformes. L'éthanol porte les pictogrammes GHS02 (inflammable) et GHS07 (irritation oculaire).","ok"); finish(1); setTimeout(()=>show(2),900); return; }
+  msg("m1", (manque.length ? "Il manque : <b>" + manque.join(", ") + "</b>. " : "") + (trop.length ? "Inutile ou dangereux : <b>" + trop.join(", ") + "</b>." : ""), "ko");
+};
+
+// ---------- poste de pesée générique
+// cfg: {host, mode:"pur"|"dil", target1, target2 (total), w0 (titre de la solution mère pour dil), label1, done(res)}
+function poste(cfg){
+  const B = { on:false, tare:0, open:false, cap:"bottle", taredEmpty:false, m1:0, mW:0, lu1:null, homog:false, lost:0 };
+  const mc = 9.40 + 0.3 * rnd(); // masse du bouchon
+  const mb = 88.20 + 0.3 * rnd();
+  const el = $(cfg.host); el.classList.remove("hide");
+  const src = cfg.mode === "pur" ? "éthanol (pissette)" : "solution S1 (pipette)";
+  el.innerHTML = `<h3>Pesée</h3><div class="bal"><div>
+     <svg id="${cfg.host}s" width="240" height="190" viewBox="0 0 240 190"></svg></div>
+     <div><p><span class="display" id="${cfg.host}d">0,00<small>g</small></span> <span class="tag" id="${cfg.host}c"></span></p>
+     <p class="noprint"><button class="btn small sec" data-k="pose">Poser la bouteille vide</button><button class="btn small sec" data-k="tare">Tare</button></p><p class="noprint"><button class="btn small sec" data-k="op">Ouvrir : bouchon posé sur le plateau</button><button class="btn small sec" data-k="ob">Ouvrir : bouchon posé sur la paillasse</button><button class="btn small sec" data-k="cl">Reboucher</button></p>
+     <div class="grp"><b>${cfg.mode === "pur" ? "Pissette d'éthanol" : "Solution S1 (bécher + pipette Pasteur)"}</b>
+       <button class="btn small" data-a="1" data-q="${cfg.mode==="pur"?2:2}">Verser beaucoup</button><button class="btn small" data-a="1" data-q="0.4">Verser un peu</button><button class="btn small" data-a="1" data-q="0.03">1 goutte</button></div>
+     <div class="grp"><b>Eau distillée (pissette, puis pipette Pasteur)</b>
+       <button class="btn small" data-a="2" data-q="3">Verser beaucoup</button><button class="btn small" data-a="2" data-q="0.5">Verser un peu</button><button class="btn small" data-a="2" data-q="0.03">1 goutte (pipette)</button></div>
+     <p class="noprint"><button class="btn small sec" data-k="mix">Retourner plusieurs fois (bouteille fermée)</button> <button class="btn small sec" data-k="vide">Vider dans le bidon de récupération et recommencer</button></p>
+     <p class="noprint"><button class="btn" data-k="ok">Valider la préparation</button></p></div></div><div id="${cfg.host}m"></div>`;
+  const tot = () => mb + B.m1 + B.mW + (B.cap === "bench" ? 0 : mc);
+  const lire = () => Math.round((tot() - B.tare) * 100) / 100;
+  const aff = () => {
+    $(cfg.host+"d").innerHTML = fr((B.on ? tot() : 0) - B.tare, 2) + "<small>g</small>";
+    const t = $(cfg.host+"c"); t.textContent = B.on ? (B.open ? (B.cap === "plate" ? "ouverte, bouchon sur le plateau" : "ouverte, bouchon sur la paillasse") : "bouteille fermée") : "balance vide"; t.className = "tag " + (B.on ? (B.open ? "open" : "closed") : "");
+    const h = Math.min(110, (B.m1 + B.mW) * 2.1), col = cfg.mode === "pur" && B.mW === 0 ? "#eef6ff" : "#e3f0fb";
+    $(cfg.host+"s").innerHTML = `<rect x="20" y="150" width="170" height="26" rx="4" fill="#cfd8e3"/><rect x="45" y="142" width="120" height="10" fill="#9aa9b7"/>
+      <rect x="0" y="176" width="240" height="6" fill="#e5e9ee"/>
+      ${B.on ? `<rect x="55" y="20" width="62" height="120" rx="10" fill="#fff" stroke="#567" stroke-width="2"/>
+      <rect x="57" y="${138-h}" width="58" height="${h}" rx="6" fill="${col}"/>
+      <rect x="71" y="18" width="30" height="6" fill="#567"/>
+      ${B.cap === "bottle" ? '<rect x="66" y="6" width="40" height="14" rx="3" fill="#2c5aa0"/>' : B.cap === "plate" ? '<rect x="124" y="128" width="34" height="14" rx="3" fill="#2c5aa0"/>' : '<rect x="200" y="162" width="34" height="14" rx="3" fill="#2c5aa0"/>'}` : ""}`;
+  };
+  // évaporation : l'éthanol s'évapore tant que la bouteille est ouverte
+  const tick = setInterval(() => { if (B.on && B.open && B.m1 > 0 && !B.validated) { const w = cfg.mode === "pur" ? 1 : cfg.w0; const d = 0.0008 * w; B.m1 = Math.max(0, B.m1 - d); B.lost += d; aff(); } }, 1000);
+  el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    const k = b.dataset.k; $(cfg.host+"m").innerHTML = "";
+    if (k === "pose") { if (!B.on) { B.on = true; B.open = false; B.cap = "bottle"; } }
+    if (k === "tare") { B.tare = B.on ? tot() : 0; B.taredEmpty = B.on && B.m1 + B.mW === 0; B.tareCap = B.cap === "bench" ? "sans" : "avec"; if (B.m1 + B.mW > 0) msg(cfg.host+"m","Attention : vous avez taré une bouteille qui contient déjà du liquide.","warn"); }
+    if (k === "op" || k === "ob") { if (!B.on) return; B.open = true; B.cap = k === "op" ? "plate" : "bench"; }
+    if (k === "cl") { if (!B.on || !B.open) return; B.open = false; B.cap = "bottle"; if (B.m1 > 0 && B.mW === 0) B.lu1 = lire(); }
+    if (k === "mix") { if (B.open) { msg(cfg.host+"m","Rebouchez avant de retourner la bouteille !","ko"); return; } if (B.mW > 0) { B.homog = true; msg(cfg.host+"m","Bouteille retournée plusieurs fois : la solution est homogène.","ok"); } }
+    if (k === "vide") { Object.assign(B, { open:false, cap:"bottle", m1:0, mW:0, lu1:null, homog:false, lost:0, taredEmpty:false }); B.tare = 0; msg(cfg.host+"m","Bouteille vidée dans le bidon de récupération (et non à l'évier), rincée et séchée. Recommencez la pesée.","info"); }
+    if (k === "ok") return valider();
+    aff(); });
+  el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+    $(cfg.host+"m").innerHTML = "";
+    if (!B.on) { msg(cfg.host+"m","Posez d'abord la bouteille sur la balance.","ko"); return; }
+    if (!B.open) { msg(cfg.host+"m","La bouteille est fermée : ouvrez-la avant de verser.","ko"); return; }
+    if (!B.taredEmpty) { msg(cfg.host+"m","Tarez la bouteille vide avant de verser.","ko"); return; }
+    const q = +b.dataset.q * (0.75 + 0.5 * rnd());
+    if (b.dataset.a === "1") {
+      if (B.mW > 0) { msg(cfg.host+"m", cfg.mode === "pur" ? "On pèse l'éthanol en premier, puis on complète à l'eau. Videz la bouteille et recommencez." : "On pèse d'abord la solution mère, puis on complète à l'eau. Videz la bouteille et recommencez.","ko"); return; }
+      B.m1 += q; B.lu1 = null; B.homog = false;
+    } else {
+      if (B.m1 === 0) { msg(cfg.host+"m", cfg.mode === "pur" ? "Pesez d'abord l'éthanol (constituant volatil), puis complétez à l'eau." : "Pesez d'abord la solution mère S1.","ko"); return; }
+      if (B.lu1 === null) B.lu1 = lire();
+      B.mW += q; B.homog = false;
+    }
+    aff(); });
+  function valider(){
+    const lu1 = B.lu1, luT = lire();
+    if (B.open) { msg(cfg.host+"m","Rebouchez la bouteille avant la lecture finale.","ko"); return; }
+    if (Math.abs(lu1 - cfg.target1 - mc) < 0.6 || Math.abs(lu1 - cfg.target1 + mc) < 0.6 || Math.abs(luT - cfg.target2 - mc) < 0.6 || Math.abs(luT - cfg.target2 + mc) < 0.6) { msg(cfg.host+"m",`Écart d'environ ${fr(mc,1)} g, soit la masse du bouchon : la tare et la lecture n'ont pas été faites dans la même configuration (bouchon sur la bouteille ou sur le plateau, ou bouchon hors de la balance). Lisez toujours les masses bouteille fermée, après avoir taré la bouteille vide fermée. Videz et recommencez.`,"ko"); return; }
+    if (lu1 === null || B.mW === 0) { msg(cfg.host+"m","La préparation n'est pas terminée.","ko"); return; }
+    if (Math.abs(lu1 - cfg.target1) > 0.15) { msg(cfg.host+"m",`Masse de ${cfg.label1} lue : ${fr(lu1,2)} g. Trop loin de la valeur calculée (${fr(cfg.target1,2)} g à 0,15 g près) : videz la bouteille et recommencez.`,"ko"); return; }
+    if (luT > cfg.target2 + 0.15) { msg(cfg.host+"m",`Masse totale : ${fr(luT,2)} g, au-delà de ${fr(cfg.target2,2)} g : il y a trop d'eau, et on ne peut pas en retirer sans changer la composition. Videz la bouteille et recommencez.`,"ko"); return; }
+    if (Math.abs(luT - cfg.target2) > 0.15) { msg(cfg.host+"m",`Masse totale : ${fr(luT,2)} g. Visez ${fr(cfg.target2,2)} g à 0,15 g près (terminez goutte à goutte à la pipette Pasteur).`,"ko"); return; }
+    if (B.open) { msg(cfg.host+"m","Rebouchez la bouteille.","ko"); return; }
+    if (!B.homog) { msg(cfg.host+"m","Homogénéisez la solution : retournez plusieurs fois la bouteille fermée.","ko"); return; }
+    B.validated = true; clearInterval(tick);
+    const w0 = cfg.mode === "pur" ? 1 : cfg.w0;
+    const res = { lu1, luT, wTrue: B.m1 * w0 / (B.m1 + B.mW), lost: B.lost };
+    el.querySelectorAll("button").forEach(x => x.disabled = true);
+    msg(cfg.host+"m", `Préparation validée. Notez vos pesées : <b>${cfg.mode==="pur"?"m(éthanol)":"m(S1)"} = ${fr(lu1,2)} g</b> ; <b>masse totale = ${fr(luT,2)} g</b>.` + (B.lost > 0.05 ? ` <br>⚠️ La bouteille est restée ouverte longtemps : environ ${fr(B.lost,2)} g d'éthanol se sont évaporés. La composition réelle est plus faible que celle calculée à partir des pesées.` : ""), B.lost > 0.05 ? "warn" : "ok");
+    cfg.done(res);
+  }
+  aff();
+}
+
+// ---------- 2, 3, 4 : calculs préalables puis pesées
+$("c2ok").onclick = () => { const e = num($("c2e").value), w = num($("c2w").value);
+  if (Math.abs(e - 10) < 0.05 && Math.abs(w - 40) < 0.05) { msg("c2m","Correct : m(éthanol) = 0,20 × 50 = 10,00 g ; m(eau) = 40,00 g.","ok"); if ($("p2").classList.contains("hide")) poste({host:"p2", mode:"pur", target1:10.00, target2:50.00, label1:"éthanol", done:r=>{ S.sol.S1 = r; finish(2); }}); }
+  else rate("c2m","Non. m(éthanol) = w × m(totale) et m(eau) = m(totale) − m(éthanol).","m(éthanol) = 0,20 × 50 = 10,00 g ; m(eau) = 40,00 g."); };
+const W2 = x2w(0.20), E2 = Math.round(W2 * 50 * 100) / 100;
+$("c3ok").onclick = () => { const e = num($("c3e").value), w = num($("c3w").value);
+  if (Math.abs(e - E2) < 0.15 && Math.abs(e + w - 50) < 0.1) { msg("c3m",`Correct : w = 0,20 × 46,07/(0,20 × 46,07 + 0,80 × 18,02) = ${fr(W2,4)} ; m(éthanol) = ${fr(E2,2)} g ; m(eau) = ${fr(50-E2,2)} g.`,"ok"); if ($("p3").classList.contains("hide")) poste({host:"p3", mode:"pur", target1:E2, target2:50.00, label1:"éthanol", done:r=>{ S.sol.S2 = r; finish(3); }}); }
+  else rate("c3m","Non. Convertissez x en w, puis m(éthanol) = w × 50 g et m(eau) = 50 g − m(éthanol).",`w = 0,20 × 46,07/(0,20 × 46,07 + 0,80 × 18,02) = ${fr(W2,4)} ; m(éthanol) = ${fr(E2,2)} g ; m(eau) = ${fr(50-E2,2)} g.`); };
+$("c4ok").onclick = () => { const e = num($("c4e").value), w = num($("c4w").value);
+  if (!S.sol.S1) { msg("c4m","Préparez d'abord S1.","ko"); return; }
+  if (Math.abs(e - 25) < 0.1 && Math.abs(w - 50) < 0.1) { msg("c4m","Correct : w<sub>S1</sub> m(S1) = w<sub>D</sub> m(totale), soit m(S1) = 0,10 × 50/0,20 = 25,00 g, complétés à 50,00 g. Facteur de dilution en masse F = 2.","ok"); if ($("p4").classList.contains("hide")) poste({host:"p4", mode:"dil", w0:S.sol.S1.wTrue, target1:25.00, target2:50.00, label1:"S1", done:r=>{ S.sol.D = r; finish(4); }}); }
+  else rate("c4m","Non. Conservation de la masse d'éthanol : w(S1) × m(S1) = w(D) × m(totale).","w<sub>S1</sub> m(S1) = w<sub>D</sub> m(totale), soit m(S1) = 0,10 × 50/0,20 = 25,00 g, complétés à 50,00 g. Facteur de dilution en masse F = 2."); };
+
+// ---------- 5 densimètre
+const SOLS = [["eau","Eau distillée"],["S1","S1"],["S2","S2"],["D","D"]];
+const DM = { cell:"air", rinsedWith:null, prev:"eau", sel:"S1", val:null, bubble:false, init:false };
+function wOf(s){ return s === "eau" ? 0 : S.sol[s].wTrue; }
+function dmaInit(){
+  if (DM.init) return; DM.init = true;
+  $("solch").innerHTML = SOLS.map(s=>`<label><input type="radio" name="sol" value="${s[0]}" ${s[0]==="S1"?"checked":""}> ${s[1]}</label>`).join("");
+  document.querySelectorAll("input[name=sol]").forEach(r=>r.onchange=()=>{ DM.sel = r.value; $("m5").innerHTML = ""; });
+  drawDMA();
+}
+function drawDMA(){
+  const v = DM.val == null ? "– – – –" : fr(DM.val,4), T = DM.val == null ? "– –" : fr(S.T,1);
+  $("dma").innerHTML = `<rect x="30" y="10" width="200" height="300" rx="28" fill="#eceff3" stroke="#556" stroke-width="2"/>
+   <text x="60" y="38" font-size="12" fill="#c0392b" font-weight="bold">Density Meter</text>
+   <rect x="55" y="50" width="150" height="110" rx="6" fill="#b9c7a8" stroke="#445"/>
+   <text x="65" y="70" font-size="11" fill="#334">Density (g/cm³)</text>
+   <text x="195" y="105" font-size="28" text-anchor="end" font-family="monospace" fill="#223">${v}</text>
+   <text x="65" y="128" font-size="11" fill="#334">Temperature (°C)</text>
+   <text x="195" y="150" font-size="18" text-anchor="end" font-family="monospace" fill="#223">${T}</text>
+   <rect x="80" y="185" width="100" height="40" rx="6" fill="#fff" stroke="#556"/>
+   <path d="M 90 205 Q 105 190 130 205 T 170 205" stroke="${DM.cell==="air"?"#ccc":"#7fb3d5"}" stroke-width="10" fill="none"/>
+   ${DM.bubble ? '<circle cx="128" cy="203" r="5" fill="#fff" stroke="#999"/>' : ""}
+   <text x="130" y="242" font-size="11" text-anchor="middle" fill="#556">fenêtre de la cellule</text>
+   <rect x="120" y="255" width="20" height="50" fill="#bbb"/>`;
+}
+function mesurer(){
+  const s = DM.sel, w = wOf(s);
+  let rho = rhoT(w, S.T) / 1000 + S.off + 0.00008 * gauss();
+  if (DM.rinsedWith !== s) { const wp = wOf(DM.prev); rho = 0.85 * rho + 0.15 * (rhoT(wp, S.T) / 1000); }
+  if (DM.bubble) rho -= 0.012 + 0.015 * rnd();
+  return Math.round(rho * 10000) / 10000;
+}
+$("rw").onclick = () => { if (!DM.init) return; DM.cell = "eau"; DM.prev = "eau"; DM.rinsedWith = "eau"; DM.val = null; DM.bubble = false; drawDMA(); msg("m5","Cellule rincée à l'eau distillée, liquide rejeté dans le bécher poubelle.","info"); };
+$("rs").onclick = () => { DM.rinsedWith = DM.sel; DM.prev = DM.sel; DM.val = null; DM.bubble = false; drawDMA(); msg("m5",`Cellule rincée avec ${DM.sel === "eau" ? "l'eau distillée" : "la solution " + DM.sel} : l'ancien liquide est éliminé.`,"info"); };
+function remplir(vite){
+  DM.bubble = vite && rnd() < 0.6; DM.cell = DM.sel; DM.val = mesurer(); drawDMA();
+  if (DM.bubble) msg("m5","Une bulle d'air est visible dans la fenêtre de la cellule.","warn");
+  else msg("m5", DM.rinsedWith === DM.sel ? "Cellule remplie, sans bulle. Attendez la stabilisation, puis notez la mesure." : "Cellule remplie. Avez-vous rincé la cellule avec cette solution ?", DM.rinsedWith === DM.sel ? "ok" : "warn");
+  DM.prev = DM.sel;
+}
+$("fl").onclick = () => remplir(false); $("ff").onclick = () => remplir(true);
+$("nt").onclick = () => {
+  if (DM.val == null) { msg("m5","Remplissez d'abord la cellule.","ko"); return; }
+  if (DM.bubble) { msg("m5","On ne note pas une mesure faite avec une bulle d'air dans la cellule : la masse volumique est faussée (trop faible). Videz, rincez et remplissez lentement.","ko"); return; }
+  if (DM.rinsedWith !== DM.cell) { msg("m5","Mesure faussée : la cellule n'a pas été rincée avec la solution mesurée. Il reste du liquide précédent dans la cellule.","ko"); return; }
+  S.mes = S.mes.filter(m => m[0] !== DM.cell); S.mes.push([DM.cell, DM.val, S.T]);
+  $("tm").querySelector("tbody").innerHTML = S.mes.map(m=>`<tr><td>${m[0] === "eau" ? "Eau" : m[0]}</td><td>${fr(m[1],4)}</td><td>${fr(m[2],1)}</td></tr>`).join("");
+  msg("m5",`Mesure notée : ${DM.cell === "eau" ? "eau" : DM.cell}, ρ = ${fr(DM.val,4)} g/cm³ à ${fr(S.T,1)} °C.`,"ok");
+};
+$("dmaok").onclick = () => { const manque = ["S1","S2","D"].filter(s => !S.mes.find(m => m[0] === s));
+  if (manque.length) { msg("m5","Mesurez encore : " + manque.join(", ") + ".","ko"); return; }
+  msg("m5","Mesures terminées. Passez au carnet de calculs.","ok"); finish(5); setTimeout(()=>show(6),900); };
+
+// ---------- 6 carnet
+let CARNET = [];
+$("tab20").innerHTML = "<tr><th>w</th><th>ρ (g/L)</th></tr>" + W.map((w,i)=>`<tr><td>${fr(w,2)}</td><td>${fr(RHO[i],2)}</td></tr>`).join("");
+function buildCarnet(){
+  if (CARNET.length || !S.sol.D) return;
+  const s1 = S.sol.S1, s2 = S.sol.S2, d = S.sol.D;
+  const w1 = s1.lu1 / s1.luT, w2 = s2.lu1 / s2.luT, wd = w1 * d.lu1 / d.luT;
+  const r1 = S.mes.find(m => m[0] === "S1")[1] * 1000, t1 = rho20(w1);
+  CARNET = [
+   ["w de S1", "", w1, 0.003, "w = m(éthanol)/m(totale), avec vos masses pesées."],
+   ["x de S1", "", w2x(w1), 0.005, "x = (w/M_E)/(w/M_E + (1 − w)/M_W)."],
+   ["w de S2", "", w2, 0.003, "w = m(éthanol)/m(totale)."],
+   ["x de S2", "", w2x(w2), 0.005, "Visée : 0,20. Calculez x à partir de vos masses."],
+   ["Facteur de dilution F (D)", "", d.luT / d.lu1, 0.005, "F = m(totale)/m(S1)."],
+   ["w de D", "", wd, 0.004, "w(D) = w(S1) × m(S1)/m(totale)."],
+   ["x de D", "", w2x(wd), 0.006, "Calculez x à partir de w(D) : x n'est pas exactement x(S1)/F."],
+   ["ρ théorique de S1 à 20 °C", "g/L", t1, null, "Interpolation linéaire dans la table entre les deux valeurs de w qui encadrent w(S1).", 0.3],
+   ["Écart relatif (ρ mesurée − ρ théorique)/ρ théorique pour S1", "%", (r1 - t1) / t1 * 100, null, "Convertissez ρ mesurée en g/L (× 1000), puis écart = (ρ_mes − ρ_th)/ρ_th × 100.", 0.04]];
+  $("carnet").innerHTML = CARNET.map((c,i)=>`<tr><td>${c[0]}</td><td><input type="text" id="c${i}"> ${c[1]}</td><td class="res" id="r${i}"></td></tr>`).join("");
+}
+$("verif").onclick = () => { let ok = 0;
+  CARNET.forEach((c,i) => { const v = num($("c"+i).value); if (isNaN(v)) { $("r"+i).innerHTML = ""; return; }
+    const good = c[3] != null ? Math.abs(v - c[2]) <= c[3] * Math.abs(c[2]) : Math.abs(v - c[2]) <= c[5];
+    if (good) ok++;
+    $("r"+i).innerHTML = good ? '<span style="color:#1e8449">✔ cohérent avec vos mesures</span>' : tropArrondi($("c"+i).value, c[2]) ? '<span style="color:#c0392b">✘ à revoir</span> – <i>valeur juste mais trop arrondie : gardez au moins 3 chiffres significatifs (2 décimales pour un pH ou un pK<sub>a</sub>).</i>' : `<span style="color:#c0392b">✘ à revoir</span> – <i>${c[4]}</i>`; });
+  msg("m6", `${ok} / ${CARNET.length} résultats cohérents.` + (ok === CARNET.length ? " Bravo ! Imprimez votre carnet en PDF : il est à déposer avec votre rendu." : ""), ok === CARNET.length ? "ok" : "info");
+  if (ok === CARNET.length) finish(6); };
+$("print").onclick = () => {
+  const s = S.sol;
+  $("printzone").innerHTML = `<p><b>${S.nom}</b> ${S.grp ? "· " + S.grp : ""} · ${new Date().toLocaleDateString("fr-FR")}</p>
+   <table class="tab"><tr><th>Solution</th><th>m(éthanol) ou m(S1) (g)</th><th>m totale (g)</th><th>ρ mesurée (g/cm³)</th><th>θ (°C)</th></tr>
+   ${["S1","S2","D"].map(k=>{ const m = S.mes.find(x=>x[0]===k); return `<tr><td>${k}</td><td>${fr(s[k].lu1,2)}</td><td>${fr(s[k].luT,2)}</td><td>${m?fr(m[1],4):""}</td><td>${fr(S.T,1)}</td></tr>`; }).join("")}</table>`;
+  document.querySelectorAll("#carnet input").forEach(i => i.setAttribute("value", i.value));
+  window.print(); };
+
+// ---------- 7 quiz
+const QZ = [
+ ["Pourquoi tare-t-on la bouteille vide ?", ["Pour lire directement la masse des liquides introduits","Pour étalonner la balance","Pour compenser l'évaporation"], 0, "La tare remet l'affichage à zéro avec la bouteille : on lit ensuite la masse de liquide ajoutée."],
+ ["Pourquoi rebouche-t-on la bouteille aussitôt après l'ajout d'éthanol ?", ["L'éthanol est volatil : il s'évaporerait","L'éthanol absorbe l'eau de l'air","Pour pouvoir tarer à nouveau"], 0, "Bouteille ouverte = perte de masse d'éthanol, et une composition réelle plus faible que celle calculée."],
+ ["Pourquoi prépare-t-on ces mélanges par pesée plutôt qu'en volume ?", ["Les volumes ne sont pas additifs (contraction du mélange)","L'éthanol ne se pipette pas","La masse dépend de la température"], 0, "Le mélange éthanol/eau occupe un volume plus faible que la somme des volumes ; les masses, elles, s'additionnent."],
+ ["Mesure à 23 °C, table à 20 °C : la masse volumique mesurée est…", ["plus faible que la valeur de la table","plus grande que la valeur de la table","identique"], 0, "Le liquide se dilate quand la température augmente : ρ diminue."],
+ ["Une bulle d'air reste dans la cellule du densimètre. La valeur affichée est…", ["trop faible","trop grande","juste, le densimètre corrige"], 0, "L'air remplace une partie du liquide : la masse volumique apparente diminue."],
+ ["Pourquoi rince-t-on la cellule avec la solution à mesurer ?", ["Pour éliminer le liquide précédent","Pour refroidir la cellule","Pour étalonner l'appareil"], 0, "Quelques gouttes du liquide précédent suffisent à fausser la composition du petit volume mesuré."],
+ ["Pour x = 0,50, pourquoi ne pèse-t-on pas la même masse d'éthanol et d'eau ?", ["Les masses molaires sont différentes","L'éthanol est moins dense","Une partie de l'éthanol s'évapore"], 0, "Même quantité de matière : m(éthanol)/m(eau) = 46,07/18,02 ≈ 2,56."],
+ ["Que fait-on des mélanges éthanol/eau en fin de séance ?", ["Bidon de récupération éthanol/eau","Évier avec beaucoup d'eau","Évaporation sous la hotte"], 0, "Les solvants organiques ne vont jamais à l'évier."]];
+let score = 0;
+$("quiz").innerHTML = QZ.map((q,i)=>`<div class="q" id="q${i}"><b>${i+1}. ${q[0]}</b>${q[1].map((c,j)=>`<label><input type="radio" name="qz${i}" value="${j}"> ${c}</label>`).join("")}<div id="qf${i}"></div></div>`).join("");
+// mélange l'ordre des propositions
+QZ.forEach((q,i) => { const box = $("q"+i), labs = [...box.querySelectorAll("label")]; labs.sort(() => Math.random() - 0.5).forEach(l => box.insertBefore(l, $("qf"+i))); });
+QZ.forEach((q,i) => document.querySelectorAll(`input[name=qz${i}]`).forEach(r => r.onchange = () => {
+  const box = $("q"+i); if (box.dataset.done) return; box.dataset.done = 1;
+  const g = +r.value === q[2]; if (g) score++;
+  box.querySelectorAll("label").forEach(l => { const inp = l.querySelector("input"); inp.disabled = true; if (+inp.value === q[2]) l.classList.add("good"); else if (inp === r) l.classList.add("bad"); });
+  $("qf"+i).innerHTML = `<div class="msg ${g?"ok":"ko"}">${q[3]}</div>`; $("score").textContent = score + " / " + QZ.length;
+  if (document.querySelectorAll("#quiz [data-done]").length === QZ.length) finish(7); }));
+
+// ---------- 8 fin
+const FIN = [["🛢️","Mélanges éthanol/eau versés dans le bidon de récupération",1],["🧪","Cellule du densimètre rincée à l'eau distillée",1],["🔒","Pissette d'éthanol rebouchée et rangée loin de toute source de chaleur",1],["🧽","Balance et paillasse essuyées",1],
+ ["🚰","Mélanges versés à l'évier",0],["🌬️","Mélanges laissés s'évaporer sous la hotte",0],["↩️","Restes de S1 reversés dans la pissette d'éthanol",0],["💨","Densimètre rangé sans rinçage, cellule pleine",0]];
+$("fin").innerHTML = FIN.map((e,i)=>`<label id="f${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("fin").querySelectorAll("input").forEach(c=>c.onchange=()=>$("f"+c.dataset.i).classList.toggle("sel",c.checked));
+$("finok").onclick = () => { const sel = [...$("fin").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = FIN.filter((e,i)=>e[2]&&!sel.includes(i)), faux = sel.filter(i=>!FIN[i][2]);
+  if (!manque.length && !faux.length) { finish(8); msg("m8",`Paillasse rangée. TP terminé ! Quiz : ${score} / ${QZ.length}. N'oubliez pas d'imprimer votre carnet (onglet 6) en PDF : il est à déposer avec votre rendu.`,"ok"); return; }
+  msg("m8", (manque.length ? `Il manque ${manque.length} opération(s). ` : "") + (faux.length ? "Erreur : " + faux.map(i=>FIN[i][1]).join(" ; ") + "." : ""), "ko"); };
+
+buildNav();
+</script>
+<script>
+// ===================== GLISSER-DÉPOSER (tablette et souris) =====================
+(function(){
+"use strict";
+const css = document.createElement("style");
+css.textContent = `.step,.q label{touch-action:none;user-select:none;-webkit-user-select:none}
+.dz{border:2px dashed #2980b9;border-radius:10px;padding:10px 12px;margin:8px 0;color:#2980b9;background:#f4f9fd;text-align:center;font-size:14px;transition:background .15s}
+.dz.hot{background:#d6eaf8;border-style:solid}
+.dz small{display:block;color:#7f8c8d;font-size:12px}
+.dg-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(-2deg);max-width:80vw}
+.dg-src{opacity:.35}
+.q label.chosen{outline:2px solid #2980b9;border-radius:6px}
+@media print{.dz{display:none}}`;
+document.head.appendChild(css);
+const touch = matchMedia("(pointer: coarse)").matches;
+const T_STEP = touch ? "⬇ Glissez ici l'étape suivante" : "⬇ Glissez ici l'étape suivante <small>ou cliquez directement sur le bon bouton</small>";
+const T_ANS = touch ? "⬇ Glissez ici votre réponse" : "⬇ Glissez ici votre réponse <small>ou cochez-la</small>";
+
+// ----- zones de dépôt : procédures (ul.log + #idb) et questions (.q avec boutons radio)
+function refresh(){
+  document.querySelectorAll("ul.log[id]").forEach(ul => {
+    const host = ul.id.slice(0, -1), b = document.getElementById(host + "b"); if (!b) return;
+    let dz = document.getElementById(host + "dz");
+    if (!dz) { dz = document.createElement("div"); dz.id = host + "dz"; dz.className = "dz"; dz.dataset.kind = "step"; dz.dataset.host = host; dz.innerHTML = T_STEP; ul.after(dz); }
+    dz.style.display = b.querySelector(".step") ? "" : "none";
+  });
+  document.querySelectorAll(".q").forEach(q => {
+    const radios = q.querySelectorAll("input[type=radio]"); if (!radios.length) return;
+    const active = [...radios].some(r => !r.disabled);
+    let dz = q.querySelector(":scope > .dz");
+    if (!dz && active) { dz = document.createElement("div"); dz.className = "dz"; dz.dataset.kind = "ans"; dz.innerHTML = T_ANS;
+      const first = q.querySelector("label"); first.before(dz); }
+    if (dz && !active) dz.remove();
+  });
+}
+new MutationObserver(() => { clearTimeout(refresh.t); refresh.t = setTimeout(refresh, 30); }).observe(document.body, { childList: true, subtree: true });
+refresh();
+
+// ----- glisser (événements pointer : doigt, stylet, souris)
+let drag = null, suppress = false;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest(".step, .q label"); if (!el) return;
+  if (el.matches("label") && el.querySelector("input:disabled")) return;
+  if (e.button !== 0 && e.pointerType === "mouse") return;
+  drag = { el, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId, q: el.closest(".q") };
+}, true);
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 8) return; drag.on = true;
+    const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true); g.classList.add("dg-ghost"); g.style.width = r.width + "px";
+    drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; document.body.appendChild(g); drag.g = g; drag.el.classList.add("dg-src");
+    try { drag.el.releasePointerCapture(e.pointerId); } catch (_) {} }
+  drag.g.style.left = (e.clientX - drag.ox) + "px"; drag.g.style.top = (e.clientY - drag.oy) + "px";
+  const t = target(e); document.querySelectorAll(".dz.hot").forEach(d => d !== t && d.classList.remove("hot")); if (t) t.classList.add("hot");
+  // défilement automatique près des bords
+  if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 60) window.scrollBy(0, 12);
+  e.preventDefault();
+}, { passive: false });
+function target(e){ const el = document.elementFromPoint(e.clientX, e.clientY); const dz = el && el.closest(".dz"); if (!dz) return null;
+  if (drag.el.matches(".step") && dz.dataset.kind === "step") return dz;
+  if (drag.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === drag.q) return dz;
+  return null; }
+function end(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; if (!d.on) return;
+  d.g.remove(); d.el.classList.remove("dg-src"); document.querySelectorAll(".dz.hot").forEach(x => x.classList.remove("hot"));
+  suppress = true; setTimeout(() => suppress = false, 50);
+  const dz = (() => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest(".dz"); })();
+  if (!dz || e.type !== "pointerup") return;
+  if (d.el.matches(".step") && dz.dataset.kind === "step") { suppress = false; d.el.click(); }
+  else if (d.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === d.q) {
+    const r = d.el.querySelector("input[type=radio]"); r.checked = true;
+    d.q.querySelectorAll("label").forEach(l => l.classList.remove("chosen")); d.el.classList.add("chosen");
+    dz.innerHTML = "✔ " + d.el.textContent.trim();
+    if (typeof r.onchange === "function") r.onchange({ target: r }); else r.dispatchEvent(new Event("change", { bubbles: true }));
+    const v = d.q.querySelector("button"); if (v && !r.onchange) setTimeout(() => v.click(), 250);
+  }
+}
+document.addEventListener("pointerup", end, true);
+document.addEventListener("pointercancel", end, true);
+document.addEventListener("click", e => { if (suppress) { e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+})();
+
+</script>
+</body>
+</html>

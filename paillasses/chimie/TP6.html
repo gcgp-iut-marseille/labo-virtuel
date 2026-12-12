@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP6 Fer/Cérium – Paillasse virtuelle</title>
+<style>
+:root{--bleu:#2980b9;--fonce:#1f2d3a;--gris:#eef2f5;--bord:#cfd8e3;--ok:#1e8449;--ko:#c0392b;--warn:#d68910;--violet:#7d1f74;--bg:#f7f9fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--fonce);font-size:15px;line-height:1.45}
+header{background:var(--fonce);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .who{margin-left:auto;font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;padding:8px 12px 0;background:#dfe7ee;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+nav button{border:none;background:#c9d6e2;color:var(--fonce);padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px}
+nav button.on{background:var(--bg);font-weight:600}
+nav button.done::after{content:" ✔";color:var(--ok)}
+nav button:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{color:var(--bleu);margin:0 0 10px;font-size:20px}
+h3{margin:12px 0 8px;font-size:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.col{flex:1 1 320px;min-width:0}
+.btn{border:1px solid var(--bleu);background:var(--bleu);color:#fff;padding:8px 12px;border-radius:7px;cursor:pointer;font-size:14px;margin:3px 4px 3px 0}
+.btn.sec{background:#fff;color:var(--bleu)}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.step{display:block;width:100%;text-align:left;background:#fff;color:var(--fonce);border:1px solid var(--bord)}
+.step:hover:not(:disabled){border-color:var(--bleu);background:#f2f8fc}
+.msg{padding:9px 12px;border-radius:7px;margin:8px 0;font-size:14px}
+.msg.ok{background:#e8f6ee;border-left:4px solid var(--ok)}
+.msg.ko{background:#fdecea;border-left:4px solid var(--ko)}
+.msg.info{background:#eaf2f8;border-left:4px solid var(--bleu)}
+.msg.warn{background:#fef5e7;border-left:4px solid var(--warn)}
+.log{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.log li{padding:4px 0 4px 22px;position:relative}
+.log li::before{content:"✔";position:absolute;left:2px;color:var(--ok)}
+.display{font-family:"Consolas","DejaVu Sans Mono",monospace;background:#16232e;color:#7CFC9A;font-size:30px;padding:10px 16px;border-radius:8px;text-align:right;letter-spacing:1px;min-width:190px;display:inline-block}
+.display small{font-size:14px;color:#9fb3c8;margin-left:6px}
+.epi{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.epi label{border:2px solid var(--bord);border-radius:9px;padding:10px;cursor:pointer;display:flex;gap:8px;align-items:center;background:#fff;font-size:14px}
+.epi input{transform:scale(1.2)}
+.epi label.sel{border-color:var(--bleu);background:#f2f8fc}
+.big{font-size:28px}
+table.pts{border-collapse:collapse;width:100%;font-size:14px}
+table.pts th,table.pts td{border:1px solid var(--bord);padding:4px 8px;text-align:right}
+table.pts th{background:var(--gris)}
+.scroll{max-height:290px;overflow:auto}
+canvas{width:100%;background:#fff;border:1px solid var(--bord);border-radius:8px}
+.carnet td{padding:6px 6px;vertical-align:middle}
+.carnet input[type=text]{width:130px;padding:6px;border:1px solid var(--bord);border-radius:6px;font-size:14px}
+.carnet .res{font-size:13px}
+input.txt,textarea{padding:7px;border:1px solid var(--bord);border-radius:6px;font-size:14px;width:100%;font-family:inherit}
+.q{border:1px solid var(--bord);border-radius:8px;padding:10px 12px;margin:10px 0}
+.q label{display:block;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label.good{background:#e8f6ee}.q label.bad{background:#fdecea}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;background:var(--gris);font-size:12px;margin-left:6px}
+.svgwrap{display:flex;justify-content:center;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.choice label{display:inline-block;margin-right:14px;cursor:pointer}
+.hide{display:none}
+footer{text-align:center;font-size:12px;color:#7f8c8d;padding:14px}
+@media print{
+ header,nav,.noprint,footer{display:none!important}
+ body{background:#fff}
+ .card{border:none;padding:0}
+ section{display:none!important}
+ section.printme{display:block!important}
+ #printzone{display:block!important}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>TP6 – Dosage potentiométrique Fer/Cérium · Paillasse virtuelle</h1>
+ <span class="pill" style="background:#2980b9;color:#fff">BUT1 GCGP – IUT d'Aix-Marseille</span>
+ <span class="who" id="who">Non identifié</span>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<!-- 0 Accueil -->
+<section id="s0" class="card">
+ <h2>Accueil</h2>
+ <p>Vous allez réaliser le TP6 sur une paillasse virtuelle : préparation de la solution étalon de fer(II), puis titrage potentiométrique des ions fer(II) par une solution de sulfate de cérium(IV). Les valeurs mesurées dépendent de <b>vos</b> gestes et de <b>votre</b> nom : deux étudiants n'obtiennent pas les mêmes résultats.</p>
+ <div class="row">
+  <div class="col"><label>Nom et prénom<br><input class="txt" id="nom" placeholder="DUPONT Marie"></label></div>
+  <div class="col"><label>Groupe de TP<br><input class="txt" id="grp" placeholder="TP1"></label></div>
+ </div>
+ <p class="noprint"><button class="btn" id="go">Commencer</button></p>
+ <div id="m0"></div>
+ <div class="msg info">Déroulé : <b>1</b> Vestiaire (EPI) → <b>2</b> Solution de fer(II) → <b>3</b> Titrage → <b>4</b> Carnet de calculs → <b>5</b> Quiz → <b>6</b> Fin de séance. Votre progression n'est pas enregistrée si vous fermez la page : allez au bout en une fois, puis imprimez votre carnet en PDF : il est à déposer avec votre rendu.</div>
+</section>
+
+<!-- 1 EPI -->
+<section id="s1" class="card hide">
+ <h2>1. Vestiaire : équipements de protection</h2>
+ <p>Vous allez manipuler de l'acide sulfurique à 1 mol/L, une solution de sulfate de cérium(IV) (oxydante, en milieu sulfurique) et du sel de Mohr. Sélectionnez <b>uniquement</b> les équipements nécessaires.</p>
+ <div class="epi" id="epi"></div>
+ <p class="noprint"><button class="btn" id="epiok">Entrer dans la salle de TP</button></p>
+ <div id="m1"></div>
+</section>
+
+<!-- 2 Mohr -->
+<section id="s2" class="card hide">
+ <h2>2. Solution étalon de fer(II) : 100,0 mL à 0,005 mol/L</h2>
+ <div class="msg info">Données : M(sel de Mohr, FeSO<sub>4</sub>,(NH<sub>4</sub>)<sub>2</sub>SO<sub>4</sub>,6H<sub>2</sub>O) = 392 g/mol. Balance à 0,001 g. Calculez d'abord la masse à peser.</div>
+ <div class="row">
+  <div class="col">
+   <h3>Calcul préalable</h3>
+   <p>Masse de sel de Mohr à peser (g) : <input class="txt" style="width:110px" id="mcalc"> <button class="btn small" id="mcalcok">Valider</button></p>
+   <div id="mcalcmsg"></div>
+   <h3>Pesée</h3>
+   <div id="bal1"></div>
+  </div>
+  <div class="col">
+   <h3>Mise en solution</h3>
+   <p>Glissez les opérations sur la paillasse (ou cliquez dessus) <b>dans l'ordre</b>.</p>
+   <div id="proc1"></div>
+  </div>
+ </div>
+</section>
+
+<!-- 3 Titrage -->
+<section id="s3" class="card hide">
+ <h2>3. Titrage potentiométrique</h2>
+ <div class="msg info">Bécher : 5,0 mL de solution de fer(II) + 5 mL d'acide sulfurique à 1 mol/L + eau. Burette : solution de sulfate de cérium(IV). Électrode combinée Pt / Ag-AgCl (E<sub>réf</sub> = 0,199 V) reliée au millivoltmètre. Notez aussi la couleur de la solution. Poursuivre le titrage jusqu'à au moins 2 V<sub>éq</sub>.</div>
+ <div id="prep4"></div>
+ <div id="tit" class="hide">
+  <div class="row">
+   <div class="col" style="flex:0 1 330px">
+    <div class="svgwrap"><svg id="svgtit" width="300" height="425" viewBox="0 -25 300 425"></svg></div>
+   </div>
+   <div class="col">
+    <p>Millivoltmètre : <span class="display" id="dE">—<small>V</small></span></p>
+    <p>Volume versé (lecture burette) : <span class="display" style="font-size:24px;min-width:150px" id="vB">0,00<small>mL</small></span></p>
+    <p class="noprint">Verser :
+     <button class="btn small" data-v="1">+ 1,00 mL</button><button class="btn small" data-v="0.5">+ 0,50 mL</button><button class="btn small" data-v="0.2">+ 0,20 mL</button><button class="btn small" data-v="0.1">+ 0,10 mL</button><button class="btn small" data-v="0.05">+ 1 goutte</button></p>
+    <p class="noprint"><button class="btn" id="rel">📸 Relever le point (V ; ΔE)</button> <button class="btn sec" id="undo">Annuler le dernier point</button> <button class="btn sec" id="csv">📥 Exporter CSV</button> <button class="btn sec" id="reset">Recommencer le titrage</button></p>
+    <div id="m4"></div>
+   </div>
+  </div>
+  <div class="row">
+   <div class="col"><h3>Courbe ΔE = f(V) <label style="font-weight:normal;font-size:13px"><input type="checkbox" id="deriv"> afficher dΔE/dV</label> <label style="font-weight:normal;font-size:13px"><input type="checkbox" id="tang"> méthode des tangentes</label></h3><canvas id="cv" width="760" height="380"></canvas><div id="tgres" class="msg info hide"></div><div id="dvres" class="msg info hide"></div></div>
+   <div class="col" style="flex:0 1 300px"><h3>Relevés <span class="pill" id="np">0 point</span></h3><div class="scroll"><table class="pts" id="tpts"><thead><tr><th>V (mL)</th><th>ΔE (V)</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+  <p class="noprint"><button class="btn" id="titok">Terminer le titrage</button></p>
+ </div>
+</section>
+
+<!-- 5 Carnet -->
+<section id="s4" class="card hide printme">
+ <h2>4. Carnet de calculs</h2>
+ <div id="printzone"></div>
+ <p class="noprint">Saisissez vos résultats (virgule ou point acceptés), puis vérifiez. La vérification ne donne pas la réponse : elle indique seulement si votre résultat est cohérent avec vos mesures.</p>
+ <table class="carnet" id="carnet"></table>
+ <h3>Interprétation</h3>
+ <textarea id="interp" rows="4" placeholder="Comparez E°′(Fe³⁺/Fe²⁺) à 0,77 V et 0,68 V, E°′(Ce⁴⁺/Ce³⁺) à 1,72 V et 1,44 V ; évolution de la couleur ; rôle de l'acide sulfurique."></textarea>
+ <p class="noprint"><button class="btn" id="verif">✓ Vérifier mes calculs</button> <button class="btn sec" id="print">🖨️ Imprimer / exporter en PDF</button></p>
+ <div id="m5"></div>
+</section>
+
+<!-- 6 Quiz -->
+<section id="s5" class="card hide">
+ <h2>5. Quiz <span class="pill" id="score">0 / 8</span></h2>
+ <div id="quiz"></div>
+</section>
+
+<!-- 7 Fin -->
+<section id="s6" class="card hide">
+ <h2>6. Fin de séance</h2>
+ <p>Sélectionnez les opérations de rangement correctes, puis validez.</p>
+ <div id="fin" class="epi"></div>
+ <p class="noprint"><button class="btn" id="finok">Valider la fin de séance</button></p>
+ <div id="m7"></div>
+</section>
+</main>
+<footer>TP6 Dosage potentiométrique Fer/Cérium – paillasse virtuelle · BUT1 GCGP · IUT d'Aix-Marseille · 2026-2027</footer>
+
+<script>
+"use strict";
+// ---------- utilitaires
+const $ = id => document.getElementById(id);
+const fr = (x, n) => x.toFixed(n).replace(".", ",");
+const num = s => parseFloat(String(s).replace(",", ".").replace(/\s/g, ""));
+const msg = (el, t, cls) => { $(el).innerHTML = `<div class="msg ${cls}">${t}</div>`; };
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rnd = Math.random;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- état
+const S = { nom: "", grp: "", done: [false,false,false,false,false,false,false],
+  mFe: null, mK: 0, cCe: 0.0025, E1: 1.44, E2: 0.68, off: 0, V: 0, pts: [], bubble: false, curE: null };
+const TABS = ["Accueil","1 Vestiaire","2 Fer(II)","3 Titrage","4 Carnet","5 Quiz","6 Fin"];
+let cur = 0;
+function buildNav(){
+  $("nav").innerHTML = TABS.map((t,i)=>`<button data-i="${i}" class="${i===cur?"on":""} ${S.done[i]&&i>0?"done":""}" ${unlocked(i)?"":"disabled"}>${t}</button>`).join("");
+  $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+}
+function unlocked(i){ if(i===0) return true; if(!S.nom) return false; const need = i>=5 ? 3 : i-1; for(let k=1;k<=need;k++) if(!S.done[k]) return false; return true; }
+function show(i){ cur=i; for(let k=0;k<7;k++) $("s"+k).classList.toggle("hide",k!==i); buildNav(); window.scrollTo(0,0); if(i===3) drawAll(); }
+function finish(i){ S.done[i]=true; buildNav(); }
+window.addEventListener("beforeunload", e => { if (window.DEMO || !S.nom) return; e.preventDefault(); e.returnValue = ""; });
+function tropArrondi(s, ref){ const t = String(s).trim().replace(",", ".").replace(/\s/g, ""), m = t.match(/^[-+]?\d*(?:\.(\d*))?(?:e([-+]?\d+))?$/i);
+  if (!m || !/\d/.test(t)) return false; const unit = Math.pow(10, +(m[2] || 0) - (m[1] || "").length); return Math.abs(parseFloat(t) - ref) <= 0.5 * unit * 1.001; }
+const NF = {};
+function rate(id, hint, detail){ NF[id] = (NF[id] || 0) + 1; msg(id, NF[id] >= 5 ? hint + "<br><b>Calcul détaillé</b> : " + detail + " Saisissez ce résultat pour continuer." : hint, "ko"); }
+function dPeaks(d, abs, k){ k = k || 1; const y = p => abs ? Math.abs(p[1]) : p[1], ys = d.map(y), mx = Math.max(...ys); if (!(mx > 0) || d.length < 3) return [];
+  const med = ys.slice().sort((a,b) => a-b)[Math.floor(ys.length/2)];
+  const cand = d.filter((p,i) => (i === 0 || y(p) >= y(d[i-1])) && (i === d.length-1 || y(p) >= y(d[i+1])) && y(p) >= 4 * med && y(p) >= (k > 1 ? 0.15 : 0.5) * mx).sort((a,b) => y(b) - y(a));
+  const out = []; cand.forEach(p => { if (out.length < k && out.every(o => Math.abs(o[0] - p[0]) >= 2)) out.push(p); });
+  return out.sort((a,b) => a[0] - b[0]); }
+function dText(pk){ if (!pk.length) return "Méthode de la dérivée : pas encore de maximum net de la dérivée. Poursuivez le dosage au-delà du saut, en resserrant les ajouts près de l'équivalence.";
+  const v = pk.map((p,i) => `V<sub>éq${pk.length > 1 ? i+1 : ""}</sub> ≈ <b>${fr(p[0],2)} mL</b>`).join(" ; ");
+  return `Méthode de la dérivée : maximum de la dérivée pour ${v}. C'est le milieu des deux relevés qui encadrent le saut : plus les ajouts sont resserrés près de l'équivalence, plus la valeur est précise. Comparez avec la méthode des tangentes.`; }
+
+// ---------- 0 accueil
+$("go").onclick = () => {
+  const n = $("nom").value.trim(); if (n.length < 3) { msg("m0","Saisissez votre nom et votre prénom.","ko"); return; }
+  S.nom = n; S.grp = $("grp").value.trim();
+  rnd = mulberry(hash(n.toUpperCase()));
+  S.cCe = 0.00240 + 0.00020 * rnd(); S.E2 = 0.665 + 0.030 * rnd(); S.E1 = 1.420 + 0.040 * rnd(); S.off = 0.003 * gauss();
+  $("who").textContent = n + (S.grp ? " · " + S.grp : "");
+  S.done[0] = true; show(1);
+};
+
+// ---------- 1 EPI
+const EPI = [["🥼","Blouse en coton fermée",1],["🥽","Lunettes de sécurité",1],["🧤","Gants nitrile",1],["👟","Chaussures fermées",1],["🧪","Pipeter avec une propipette, jamais à la bouche",1],
+  ["🕶️","Lunettes de soleil",0],["🧣","Écharpe",0],["🩴","Sandales",0],["🎧","Casque audio",0],["🧥","Doudoune",0],["🍳","Gants de cuisine",0],["😷","Masque à cartouche",0],["⌚","Montre connectée",0]];
+$("epi").innerHTML = EPI.map((e,i)=>`<label id="e${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("epi").querySelectorAll("input").forEach(c=>c.onchange=()=>$("e"+c.dataset.i).classList.toggle("sel",c.checked));
+$("epiok").onclick = () => {
+  const sel = [...$("epi").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = EPI.filter((e,i)=>e[2]&&!sel.includes(i)).map(e=>e[1]);
+  const trop = sel.filter(i=>!EPI[i][2]).map(i=>EPI[i][1]);
+  if (!manque.length && !trop.length) { msg("m1","Tenue conforme. Les solutions de cérium sont oxydantes et acides : lunettes et gants en permanence, et tout le cérium va au bidon de retraitement.","ok"); finish(1); setTimeout(()=>show(2),900); return; }
+  let t = ""; if (manque.length) t += "Il manque : <b>" + manque.join(", ") + "</b>. ";
+  if (trop.length) t += "Inutile ou inadapté : <b>" + trop.join(", ") + "</b> (le masque à cartouche n'est pas nécessaire ici : on ne manipule pas de produit volatil toxique ; les gants de cuisine ne protègent pas des produits chimiques).";
+  msg("m1", t, "ko");
+};
+
+// ---------- balance
+function balance(host, cfg){
+  const B = { coupelle:false, tare:0, solide:0 };
+  const el = $(host);
+  el.innerHTML = `<p><span class="display" id="${host}d">0,000<small>g</small></span></p>
+   <p class="noprint"><button class="btn small sec" id="${host}c">Poser la coupelle de pesée</button><button class="btn small sec" id="${host}t">Tare</button><button class="btn small sec" id="${host}x">Vider la coupelle</button></p>
+   <p class="noprint">Spatule : <button class="btn small" data-a="${cfg.gros}">+ grosse pointe</button><button class="btn small" data-a="${cfg.moy}">+ petite pointe</button><button class="btn small" data-a="${cfg.fin}">+ quelques grains</button><button class="btn small sec" data-a="${-cfg.moy}">− retirer un peu</button></p>
+   <p class="noprint"><button class="btn" id="${host}v">Valider la pesée</button></p><div id="${host}m"></div>`;
+  const brut = () => (B.coupelle ? cfg.mc : 0) + B.solide;
+  const aff = () => { $(host+"d").innerHTML = fr(brut() - B.tare, 3) + "<small>g</small>"; };
+  $(host+"c").onclick = () => { if (B.coupelle) return; B.coupelle = true; aff(); };
+  $(host+"t").onclick = () => { B.tare = brut(); aff(); };
+  $(host+"x").onclick = () => { if (!B.coupelle) { msg(host+"m","Aucune coupelle sur la balance.","ko"); return; } B.solide = 0; aff(); msg(host+"m","Solide jeté dans le récipient à déchets, coupelle nettoyée et séchée, reposée sur le plateau. Tarez à nouveau la coupelle vide, puis recommencez la pesée.","info"); };
+  el.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+    if (!B.coupelle) { msg(host+"m","On ne verse jamais le solide directement sur le plateau : posez d'abord la coupelle.","ko"); return; }
+    const a = +b.dataset.a; B.solide = Math.max(0, B.solide + a * (0.7 + 0.6 * rnd())); aff(); $(host+"m").innerHTML = ""; });
+  $(host+"v").onclick = () => {
+    if (!B.coupelle) { msg(host+"m","Aucune pesée en cours.","ko"); return; }
+    if (Math.abs(B.tare - cfg.mc) > 1e-9 && B.tare !== 0) { msg(host+"m","La tare a été faite après l'ajout de solide : cliquez sur « Vider la coupelle », tarez la coupelle vide, puis recommencez la pesée.","ko"); return; }
+    if (B.tare === 0) { msg(host+"m","Vous n'avez pas taré la coupelle : l'affichage contient sa masse. Tarez la coupelle vide avant d'ajouter le solide.","ko"); return; }
+    const m = Math.round(B.solide * 1000) / 1000;
+    if (m < cfg.min || m > cfg.max) { msg(host+"m",`Masse pesée ${fr(m,3)} g : trop loin de la masse calculée (visez ${cfg.vise} à quelques milligrammes près).`,"ko"); return; }
+    msg(host+"m",`Pesée validée : <b>m = ${fr(m,3)} g</b>. Notez cette valeur exacte : c'est elle qui sert aux calculs.`,"ok");
+    el.querySelectorAll("button").forEach(x=>x.disabled=true); cfg.done(m);
+  };
+}
+
+// ---------- procédures ordonnées
+function procedure(host, steps, wrong, fin){
+  const el = $(host); let k = 0;
+  const order = steps.map((s,i)=>i).sort(()=>rnd()-0.5);
+  el.innerHTML = `<ul class="log" id="${host}l"></ul><div id="${host}b"></div><div id="${host}m"></div>`;
+  const draw = () => {
+    $(host+"b").innerHTML = order.filter(i=>i>=k).map(i=>`<button class="btn step" data-i="${i}">${steps[i].t}</button>`).join("");
+    $(host+"b").querySelectorAll("button").forEach(b=>b.onclick=()=>click(+b.dataset.i));
+  };
+  const click = i => {
+    if (i !== k) { msg(host+"m", wrong(k, i), "ko"); return; }
+    const st = steps[i];
+    if (st.q) { ask(st, () => ok(i)); return; }
+    ok(i);
+  };
+  const ok = i => { $(host+"l").insertAdjacentHTML("beforeend", `<li>${steps[i].t}</li>`); $(host+"m").innerHTML = steps[i].why ? `<div class="msg info">${steps[i].why}</div>` : ""; k++; if (k === steps.length) { $(host+"b").innerHTML = ""; fin(); } else draw(); };
+  const ask = (st, cb) => {
+    $(host+"b").innerHTML = `<div class="q"><b>${st.q}</b>${st.c.map((c,j)=>[c,j]).sort(()=>Math.random()-0.5).map(([c,j])=>`<label><input type="radio" name="${host}q" value="${j}"> ${c}</label>`).join("")}<button class="btn small" id="${host}qv">Valider</button></div>`;
+    $(host+"qv").onclick = () => { const r = el.querySelector(`input[name=${host}q]:checked`); if (!r) return;
+      if (+r.value === st.g) cb(); else msg(host+"m", st.fb, "ko"); };
+  };
+  draw();
+}
+const P1 = [
+ {t:"Verser environ 50 mL d'eau distillée dans la fiole jaugée de 100 mL"},
+ {t:"Ajouter environ 5 mL d'acide sulfurique à 1 mol/L", why:"Le milieu acide limite l'oxydation des ions Fe<sup>2+</sup> par le dioxygène dissous et leur précipitation sous forme d'hydroxyde."},
+ {t:"Introduire le solide à l'aide de l'entonnoir"},
+ {t:"Rincer la coupelle et l'entonnoir à l'eau distillée au-dessus de la fiole", why:"Tout le solide pesé doit se retrouver dans la fiole."},
+ {t:"Agiter jusqu'à dissolution complète"},
+ {t:"Compléter à l'eau distillée jusqu'au trait de jauge", q:"Solution limpide et presque incolore : comment ajuste-t-on ?", c:["Bas du ménisque sur le trait, à hauteur des yeux","Haut du ménisque sur le trait","Au-dessus du trait, pour compenser l'évaporation"], g:0, fb:"Pour une solution limpide, on place le bas du ménisque sur le trait, l'œil à hauteur du trait."},
+ {t:"Boucher et homogénéiser en retournant plusieurs fois la fiole"}];
+const W1 = (k,i) => ({
+ 0:"Commencez par mettre de l'eau dans la fiole : on ne verse pas le solide ni l'acide dans une fiole vide.",
+ 1:"Acidifiez avant d'introduire le sel de Mohr : en milieu non acide, Fe<sup>2+</sup> s'oxyde et s'hydrolyse.",
+ 2:"Il faut d'abord introduire le solide pesé.",
+ 3:"Rincez la coupelle et l'entonnoir juste après avoir introduit le solide, sinon une partie de la masse pesée est perdue.",
+ 4:"Dissolvez complètement le solide avant d'ajuster au trait : sinon le volume change pendant la dissolution et des cristaux restent au fond.",
+ 5:"Ajustez au trait de jauge avant de boucher et d'homogénéiser.",
+ 6:"Ce n'est pas encore le moment."})[k];
+// étape 2
+$("mcalcok").onclick = () => { const v = num($("mcalc").value);
+  if (Math.abs(v - 0.196) / 0.196 < 0.01) { msg("mcalcmsg","Correct : m = c × V × M = 0,005 × 0,1000 × 392 = 0,196 g.","ok"); $("bal1").classList.remove("hide"); }
+  else rate("mcalcmsg","Non. Utilisez n = c V puis m = n M (attention aux unités : V en L).","m = c × V × M = 0,005 × 0,1000 × 392 = 0,196 g."); };
+$("bal1").classList.add("hide");
+balance("bal1", {mc:1.532, gros:0.06, moy:0.01, fin:0.0012, min:0.190, max:0.202, vise:"0,196 g", done:m=>{ S.mFe = m; procedure("proc1", P1, W1, ()=>{ msg("proc1m",`Solution étalon prête : c(Fe<sup>2+</sup>) = m/(M × V), avec m = ${fr(m,3)} g. Étiquetez la fiole.`,"ok"); finish(2); prep4(); }); }});
+// ---------- 4 titrage : préparation
+const P4 = [
+ {t:"Rincer la burette avec un peu de solution de sulfate de cérium(IV)", why:"On élimine l'eau résiduelle qui diluerait la solution titrante."},
+ {t:"Remplir la burette, robinet fermé, au-dessus du zéro"},
+ {t:"Ouvrir le robinet pour chasser la bulle d'air de la pointe"},
+ {t:"Ajuster au zéro", q:"Solution jaune mais limpide : comment lit-on ?", c:["Bas du ménisque, œil à hauteur du trait","Haut du ménisque"], g:0, fb:"La solution est colorée mais transparente : on lit le bas du ménisque."},
+ {t:"Rincer la pipette jaugée de 5 mL avec la solution de fer(II)"},
+ {t:"Prélever 5,0 mL de solution de fer(II) à la pipette jaugée (propipette) et les verser dans le bécher de 250 mL"},
+ {t:"Ajouter 5 mL d'acide sulfurique à 1 mol/L mesurés à l'éprouvette", why:"Le milieu acide empêche la précipitation des hydroxydes de fer(III) et de cérium(IV)."},
+ {t:"Plonger l'électrode combinée Pt / Ag-AgCl, ajouter de l'eau distillée jusqu'à ce qu'elle trempe, lancer l'agitation, allumer le millivoltmètre", q:"L'ajout d'eau est-il délétère pour le dosage ?", c:["Non : il ne change ni la quantité de Fe²⁺ (donc V éq) ni le rapport [Fe³⁺]/[Fe²⁺] qui fixe E","Oui : il diminue le volume équivalent","Oui : il change les potentiels standards"], g:0, fb:"Seules les quantités de matière comptent pour V éq, et E dépend d'un rapport de concentrations."}];
+const W4 = (k,i) => ({0:"Rincez d'abord la burette avec la solution titrante.",1:"Remplissez la burette avant toute autre opération sur elle.",2:"Chassez la bulle d'air de la pointe avant d'ajuster le zéro : sinon le volume lu sera faux.",3:"Ajustez le zéro de la burette avant de préparer le bécher.",4:"Rincez la pipette avec la solution de fer(II) avant de prélever.",5:"Prélevez la prise d'essai.",6:"Ajoutez l'acide sulfurique.",7:"Installez l'électrode et l'agitation."})[k];
+function prep4(){ procedure("prep4", P4, W4, ()=>{ msg("prep4m","Montage prêt. Versez la solution de cérium(IV) et relevez ΔE après chaque ajout.","ok"); $("tit").classList.remove("hide"); S.curE = dEof(0); drawAll(); }); }
+
+// ---------- modèle chimique
+const cFe = () => S.mFe / (392 * 0.1000);
+const Veq = () => cFe() * 5 / S.cCe;
+function Eof(V){
+  const nFe = cFe() * 5, nCe = Math.max(S.cCe * V, 0), eps = 0.002;
+  const f = E => { const r = Math.pow(10, (E - S.E2) / 0.0592), q = Math.pow(10, (E - S.E1) / 0.0592); return nFe * (r / (1 + r) - eps) - nCe / (1 + q); };
+  let a = 0, b = 2; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; } return (a + b) / 2;
+}
+const dEof = V => Eof(V) - 0.199 + S.off;
+// ---------- dessin burette + bécher
+function svgTit(){
+  const Vmax = 25, vr = Math.min(S.V, Vmax);
+  const ex = Math.max(0, S.cCe * S.V - cFe() * 5) / (cFe() * 5), I = Math.min(1, ex * 1.2), pre = Math.min(1, S.V / Veq());
+  const col = ex > 0 ? `rgba(240,${Math.round(225 - 40 * I)},${Math.round(150 - 120 * I)},${0.35 + 0.5 * I})` : `rgba(235,240,215,${0.3 + 0.1 * pre})`;
+  const lvl = 60 + 220 * vr / Vmax; // niveau du liquide dans la burette
+  const hB = 46 + 22 * S.V / 25;
+  $("svgtit").innerHTML = `
+   <rect x="196" y="-20" width="8" height="380" fill="#888"/><rect x="150" y="360" width="140" height="10" fill="#666"/>
+   <g transform="translate(0,-55)">
+   <rect x="150" y="70" width="54" height="8" fill="#555"/>
+   <rect x="128" y="40" width="22" height="260" fill="#f4f8fb" stroke="#567" stroke-width="1.5"/>
+   <rect x="129" y="${lvl}" width="20" height="${300-lvl}" fill="#f6e27a"/>
+   ${Array.from({length:26},(_,i)=>`<line x1="128" x2="${i%5?136:142}" y1="${60+i*220/25}" y2="${60+i*220/25}" stroke="#345" stroke-width="1"/>${i%5?"":`<text x="104" y="${64+i*220/25}" font-size="10" fill="#345">${i}</text>`}`).join("")}
+   <polygon points="128,300 150,300 142,318 136,318" fill="#f4f8fb" stroke="#567"/>
+   <rect x="134" y="306" width="10" height="5" fill="#c0392b"/>
+   <line x1="139" y1="318" x2="139" y2="332" stroke="#567" stroke-width="2"/>
+   </g>
+   <path d="M 90 300 L 92 362 Q 92 368 98 368 L 180 368 Q 186 368 186 362 L 188 300" fill="none" stroke="#567" stroke-width="2"/>
+   <path d="M 91.5 ${368-hB} L 92 362 Q 92 367 98 367 L 180 367 Q 185 367 185.5 362 L 186.5 ${368-hB} Z" fill="${col}"/>
+   <rect x="160" y="250" width="9" height="${118-hB/1.4}" fill="#333"/><rect x="161" y="${330}" width="7" height="30" fill="#aaa"/>
+   <rect x="120" y="361" width="16" height="4" rx="2" fill="#fff" stroke="#999"/>
+   <text x="20" y="390" font-size="11" fill="#567">Burette : cérium(IV) · Bécher : fer(II) + H₂SO₄</text>`;
+}
+function drawAll(){ if (S.mFe == null) return; svgTit(); $("vB").innerHTML = fr(S.V,2) + "<small>mL</small>";
+  if (S.curE != null) $("dE").innerHTML = fr(S.curE,3) + "<small>V</small>"; table(); chart(); }
+let anim = null;
+function verser(dv){
+  if (S.V + dv > 25.001) { msg("m4","La burette est vide (25 mL). Exploitez vos points ou recommencez le titrage.","warn"); return; }
+  if (S.V < Veq() && S.V + dv >= Veq() && dv <= 0.2) setTimeout(() => msg("m4","La solution devient jaune : les ions Ce<sup>4+</sup> ne sont plus consommés.","info"), 300);
+  let d = dv; if (S.bubble && S.V === 0) { d = dv - 0.3; msg("m4","⚠️ La bulle d'air restée dans la pointe s'est échappée : le volume réellement versé est plus faible que le volume lu.","warn"); }
+  S.V = Math.round((S.V + dv) * 100) / 100; S.Vreel = (S.Vreel || 0) + d;
+  const target = dEof(S.Vreel) + 0.0015 * gauss(); const start = S.curE; const t0 = performance.now();
+  cancelAnimationFrame(anim); S.busy = true;
+  const step = t => { const k = Math.min(1, (t - t0) / 900); S.curE = start + (target - start) * (1 - Math.pow(1 - k, 3)); $("dE").innerHTML = fr(S.curE,3) + "<small>V</small>"; if (k < 1) anim = requestAnimationFrame(step); else { S.curE = target; S.busy = false; } };
+  anim = requestAnimationFrame(step); svgTit(); $("vB").innerHTML = fr(S.V,2) + "<small>mL</small>";
+}
+document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => verser(+b.dataset.v));
+$("rel").onclick = () => { if (S.busy) { msg("m4","Attendez que la valeur affichée soit stable avant de la relever.","warn"); return; }
+  if (S.pts.length && S.pts[S.pts.length-1][0] === S.V) { msg("m4","Ce volume est déjà relevé : versez de la solution avant de relever un nouveau point.","warn"); return; }
+  S.pts.push([S.V, Math.round(S.curE * 1000) / 1000]); $("m4").innerHTML = ""; table(); chart(); };
+$("undo").onclick = () => { S.pts.pop(); table(); chart(); };
+$("reset").onclick = () => { if (!confirmReset()) return; if (S.done[3]) { msg("m4","Ce titrage est déjà terminé et validé.","info"); return; }
+  cancelAnimationFrame(anim); S.busy = false; S.V = 0; S.Vreel = 0; S.pts = []; S.bubble = false; S.tg = []; S.tgV = null; S.curE = dEof(0); drawAll(); tgInfo();
+  msg("m4","Nouvelle prise d'essai préparée comme la première, burette remplie et ajustée au zéro : recommencez le titrage en resserrant les ajouts près de l'équivalence.","info"); };
+function confirmReset(){ return true; }
+$("deriv").onchange = () => chart();
+$("tang").onchange = () => { S.tg = []; tgInfo(); chart(); };
+function tgInfo(){ const el = $("tgres"); el.classList.toggle("hide", !$("tang").checked);
+  if (!$("tang").checked) return;
+  const n = (S.tg || []).length;
+  el.innerHTML = n === 0 ? "Méthode des tangentes parallèles : cliquez sur un point de la courbe <b>avant</b> le saut, là où la courbe s'incurve."
+   : n === 1 ? "Cliquez maintenant sur un point <b>après</b> le saut : la seconde tangente est tracée parallèle à la première."
+   : S.tgV != null ? `La droite équidistante des deux tangentes coupe la courbe en V = <b>${fr(S.tgV,2)} mL</b>. Comparez avec la méthode de la dérivée. Cliquez de nouveau pour recommencer.`
+   : "La droite équidistante ne coupe pas la courbe : choisissez d'autres points, de part et d'autre du saut."; }
+$("cv").onclick = ev => {
+  if (!$("tang").checked || S.pts.length < 3) return;
+  const r = $("cv").getBoundingClientRect(), W = $("cv").width, L = 60, R = 60;
+  const v = ((ev.clientX - r.left) * W / r.width - L) / (W - L - R) * 25;
+  let best = 0; S.pts.forEach((p,i) => { if (Math.abs(p[0] - v) < Math.abs(S.pts[best][0] - v)) best = i; });
+  if (!S.tg || S.tg.length >= 2) S.tg = [];
+  S.tg.push(best); chart(); tgInfo(); };
+function slopeAt(i){ const P = S.pts, a = P[Math.max(0, i-1)], b = P[Math.min(P.length-1, i+1)]; return b[0] > a[0] ? (b[1]-a[1])/(b[0]-a[0]) : 0; }
+$("csv").onclick = () => { const t = "V (mL);DeltaE (V)\n" + S.pts.map(p => fr(p[0],2) + ";" + fr(p[1],3)).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], {type:"text/csv"})); a.download = "TP6_releves_" + S.nom.replace(/\s+/g,"_") + ".csv"; a.click(); };
+function table(){ $("tpts").querySelector("tbody").innerHTML = S.pts.map(p => `<tr><td>${fr(p[0],2)}</td><td>${fr(p[1],3)}</td></tr>`).join(""); $("np").textContent = S.pts.length + (S.pts.length > 1 ? " points" : " point"); }
+function deriv(){ const d = []; for (let i = 1; i < S.pts.length; i++) { const [v1,e1] = S.pts[i-1], [v2,e2] = S.pts[i]; if (v2 > v1) d.push([(v1+v2)/2, (e2-e1)/(v2-v1)]); } return d; }
+function chart(canvas){
+  const cv = canvas || $("cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height, L = 60, R = 60, T = 18, Bm = 44;
+  g.clearRect(0,0,W,H); g.font = "13px sans-serif"; g.fillStyle = "#1f2d3a";
+  const X = v => L + (W - L - R) * v / 25, Y = e => T + (H - T - Bm) * (1 - (e - 0.2) / 1.3);
+  g.strokeStyle = "#dde4ea"; g.lineWidth = 1;
+  for (let v = 0; v <= 25; v += 5) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - Bm); g.stroke(); g.fillText(v, X(v) - 6, H - Bm + 17); }
+  for (let e = 0.2; e <= 1.5001; e += 0.2) { g.beginPath(); g.moveTo(L, Y(e)); g.lineTo(W - R, Y(e)); g.stroke(); g.fillText(fr(e,1), L - 32, Y(e) + 4); }
+  g.strokeStyle = "#1f2d3a"; g.strokeRect(L, T, W - L - R, H - T - Bm);
+  g.fillText("V (mL)", W / 2 - 20, H - 8); g.save(); g.translate(16, H / 2 + 20); g.rotate(-Math.PI / 2); g.fillText("ΔE (V)", 0, 0); g.restore();
+  g.fillStyle = "#2980b9"; S.pts.forEach(p => { g.beginPath(); g.arc(X(p[0]), Y(p[1]), 3.5, 0, 7); g.fill(); });
+  if ($("deriv").checked || canvas) { const d = deriv(); if (d.length) { const mx = Math.max(...d.map(x => Math.abs(x[1])), 0.01);
+    const Yd = y => T + (H - T - Bm) * (1 - Math.abs(y) / mx);
+    g.strokeStyle = "#c0392b"; g.lineWidth = 1.5; g.beginPath(); d.forEach((p,i) => i ? g.lineTo(X(p[0]), Yd(p[1])) : g.moveTo(X(p[0]), Yd(p[1]))); g.stroke();
+    g.fillStyle = "#c0392b"; g.fillText("|dΔE/dV| (V/mL)", W - R - 120, T + 14); g.fillText(fr(mx,2), W - R + 6, T + 10); g.fillText("0", W - R + 6, H - Bm);
+    const pk = dPeaks(d, true); g.save(); g.strokeStyle = "#c0392b"; g.setLineDash([5,4]); g.lineWidth = 1;
+    pk.forEach(p => { g.beginPath(); g.moveTo(X(p[0]), T); g.lineTo(X(p[0]), H - Bm); g.stroke(); g.fillText(fr(p[0],2) + " mL", X(p[0]) + 4, H - Bm - 8); }); g.restore();
+    if (!canvas) { $("dvres").innerHTML = dText(pk); $("dvres").classList.remove("hide"); } } }
+  if (!canvas && !$("deriv").checked) $("dvres").classList.add("hide");
+  S.tgV = null;
+  if ($("tang").checked && S.tg && S.tg.length) {
+    const P = S.pts, [v1,e1] = P[S.tg[0]], s1 = slopeAt(S.tg[0]);
+    g.save(); g.beginPath(); g.rect(L, T, W - L - R, H - T - Bm); g.clip();
+    const line = (b, col, dash) => { g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash(dash || []); g.beginPath(); g.moveTo(X(0), Y(b)); g.lineTo(X(25), Y(b + s1 * 25)); g.stroke(); g.setLineDash([]); };
+    const b1 = e1 - s1 * v1; line(b1, "#27ae60");
+    g.fillStyle = "#27ae60"; g.beginPath(); g.arc(X(v1), Y(e1), 6, 0, 7); g.fill();
+    if (S.tg.length === 2) {
+      const [v2,e2] = P[S.tg[1]], b2 = e2 - s1 * v2, bm = (b1 + b2) / 2;
+      line(b2, "#27ae60"); line(bm, "#8e44ad", [6,4]);
+      g.fillStyle = "#27ae60"; g.beginPath(); g.arc(X(v2), Y(e2), 6, 0, 7); g.fill();
+      for (let i = 1; i < P.length; i++) { const f0 = P[i-1][1] - (bm + s1 * P[i-1][0]), f1 = P[i][1] - (bm + s1 * P[i][0]);
+        if (f0 === 0 || f0 * f1 < 0) { S.tgV = P[i-1][0] + (P[i][0] - P[i-1][0]) * f0 / (f0 - f1); break; } }
+      if (S.tgV != null) { g.strokeStyle = "#8e44ad"; g.setLineDash([3,3]); g.beginPath(); g.moveTo(X(S.tgV), T); g.lineTo(X(S.tgV), H - Bm); g.stroke(); g.setLineDash([]); }
+    }
+    g.restore();
+  }
+}
+$("titok").onclick = () => {
+  const n = S.pts.length, vmax = n ? S.pts[n-1][0] : 0;
+  if (n < 15) { msg("m4",`Seulement ${n} points : relevez au moins 15 points, resserrés autour de l'équivalence.`,"ko"); return; }
+  const near = S.pts.filter(p => Math.abs(p[0] - Veq()) < 1.2).length;
+  if (near < 4) { msg("m4","Pas assez de points autour du saut de potentiel : resserrez les ajouts (0,10 à 0,20 mL) près de l'équivalence.","ko"); return; }
+  if (vmax < 1.9 * Veq()) { msg("m4","Poursuivez le titrage jusqu'à au moins deux fois le volume équivalent : la valeur de ΔE à 2 V<sub>éq</sub> sert dans le carnet.","ko"); return; }
+  msg("m4","Titrage terminé. Passez au carnet de calculs.","ok"); finish(3); buildCarnet(); setTimeout(()=>show(4),900);
+};
+
+// ---------- 5 carnet
+function eAt(v){ const P = S.pts; for (let i = 1; i < P.length; i++) if (P[i][0] >= v) { const [a,ea] = P[i-1], [b,eb] = P[i]; return ea + (eb - ea) * (v - a) / (b - a); } return dEof(v); }
+let CARNET = [];
+function buildCarnet(){
+  const VeqLu = Veq() + (S.bubble ? 0.3 : 0), cc = cFe() * 5 / VeqLu, e1 = eAt(Veq() / 2), e2 = eAt(2 * Veq());
+  CARNET = [
+   ["c(Fe²⁺) de la solution étalon","mol/L", cFe(), 0.01, "c = m/(M V) avec V = 0,1000 L."],
+   ["Volume équivalent V éq","mL", VeqLu, 0.15/VeqLu, "Point d'inflexion du saut : extremum de dΔE/dV ou méthode des tangentes."],
+   ["c(Ce⁴⁺) de la solution titrante","mol/L", cc, 0.02, "Fe²⁺ + Ce⁴⁺ → Fe³⁺ + Ce³⁺ : c(Ce⁴⁺) V éq = c(Fe²⁺) × 5,0 mL."],
+   ["ΔE lu à V = V éq/2","V", e1, null, "Lisez ΔE sur la courbe (ou interpolez entre deux points) à V = V éq/2.", 0.012],
+   ["E°′(Fe³⁺/Fe²⁺) = ΔE + E réf","V", e1 + 0.199, null, "À V éq/2, [Fe³⁺] = [Fe²⁺] donc E = E°′(Fe³⁺/Fe²⁺) ; E = ΔE + 0,199 V.", 0.012],
+   ["ΔE lu à V = 2 V éq","V", e2, null, "Lisez ΔE sur la courbe à V = 2 V éq.", 0.012],
+   ["E°′(Ce⁴⁺/Ce³⁺) = ΔE + E réf","V", e2 + 0.199, null, "À 2 V éq, [Ce⁴⁺] = [Ce³⁺] donc E = E°′(Ce⁴⁺/Ce³⁺).", 0.012],
+   ["Écart relatif de E°′(Ce⁴⁺/Ce³⁺) avec E° = 1,72 V","%", (e2 + 0.199 - 1.72) / 1.72 * 100, null, "Écart (%) = (E°′ − E°)/E° × 100.", 0.8]];
+  $("carnet").innerHTML = CARNET.map((c,i)=>`<tr><td>${c[0]}</td><td><input type="text" id="c${i}"> ${c[1]}</td><td class="res" id="r${i}"></td></tr>`).join("");
+}
+$("verif").onclick = () => { let ok = 0;
+  CARNET.forEach((c,i) => { const v = num($("c"+i).value); let good;
+    if (isNaN(v)) { $("r"+i).innerHTML = ""; return; }
+    good = c[3] != null ? Math.abs(v - c[2]) <= c[3] * Math.abs(c[2]) : Math.abs(v - c[2]) <= c[5];
+    if (good) ok++;
+    $("r"+i).innerHTML = good ? '<span style="color:#1e8449">✔ cohérent avec vos mesures</span>' : tropArrondi($("c"+i).value, c[2]) ? '<span style="color:#c0392b">✘ à revoir</span> – <i>valeur juste mais trop arrondie : gardez au moins 3 chiffres significatifs (2 décimales pour un pH ou un pK<sub>a</sub>).</i>' : `<span style="color:#c0392b">✘ à revoir</span> – <i>${c[4]}</i>`; });
+  msg("m5", `${ok} / ${CARNET.length} résultats cohérents.` + (ok === CARNET.length ? " Bravo ! Imprimez votre carnet en PDF : il est à déposer avec votre rendu." : ""), ok === CARNET.length ? "ok" : "info");
+  if (ok === CARNET.length) finish(4); };
+$("print").onclick = () => {
+  const c = document.createElement("canvas"); c.width = 760; c.height = 380; chart(c);
+  $("printzone").innerHTML = `<p><b>${S.nom}</b> ${S.grp ? "· " + S.grp : ""} · ${new Date().toLocaleDateString("fr-FR")}</p>
+   <p>m(sel de Mohr) = ${fr(S.mFe,3)} g ; ${S.pts.length} points relevés.</p><img src="${c.toDataURL()}" style="width:100%;max-width:700px">
+   <table class="pts" style="width:auto;margin:6px 0"><tr><th>V (mL)</th>${S.pts.map(p=>`<td>${fr(p[0],2)}</td>`).join("")}</tr><tr><th>ΔE (V)</th>${S.pts.map(p=>`<td>${fr(p[1],3)}</td>`).join("")}</tr></table>`;
+  document.querySelectorAll("#carnet input").forEach(i => i.setAttribute("value", i.value));
+  window.print(); };
+
+// ---------- 6 quiz
+const QZ = [
+ ["Quelle est la réaction de dosage ?", ["Fe²⁺ + Ce⁴⁺ → Fe³⁺ + Ce³⁺","Fe³⁺ + Ce³⁺ → Fe²⁺ + Ce⁴⁺","2 Fe²⁺ + Ce⁴⁺ → 2 Fe³⁺ + Ce²⁺"], 0, "L'oxydant le plus fort (Ce⁴⁺) réagit avec le réducteur le plus fort (Fe²⁺)."],
+ ["Quelle relation est vérifiée à l'équivalence ?", ["n(Ce⁴⁺) versé = n(Fe²⁺) initial","n(Ce⁴⁺) versé = 2 n(Fe²⁺) initial","n(Ce⁴⁺) versé = n(Fe²⁺)/2"], 0, "Un électron échangé par ion : stœchiométrie 1 : 1."],
+ ["Avant l'équivalence, quel couple fixe le potentiel du platine ?", ["Fe³⁺/Fe²⁺","Ce⁴⁺/Ce³⁺","H⁺/H₂"], 0, "Ce⁴⁺ est entièrement consommé ; Fe²⁺ et Fe³⁺ coexistent."],
+ ["À V = V éq/2, que vaut E ?", ["E°′(Fe³⁺/Fe²⁺)","E°′(Ce⁴⁺/Ce³⁺)","(E°′₁ + E°′₂)/2"], 0, "[Fe³⁺] = [Fe²⁺] : la relation de Nernst donne E = E°′."],
+ ["À V = 2 V éq, que vaut E ?", ["E°′(Ce⁴⁺/Ce³⁺)","E°′(Fe³⁺/Fe²⁺)","0 V"], 0, "[Ce⁴⁺] = [Ce³⁺]."],
+ ["Pourquoi la solution devient-elle jaune après l'équivalence ?", ["Les ions Ce⁴⁺ (jaunes) ne sont plus consommés","Les ions Fe³⁺ précipitent","L'électrode s'oxyde"], 0, "Ce⁴⁺ est jaune ; Ce³⁺ et Fe²⁺ sont presque incolores."],
+ ["Pourquoi les potentiels mesurés diffèrent-ils de E°(0,77 V et 1,72 V) ?", ["Les ions sont complexés par les sulfates : on mesure des potentiels apparents E°′","Le millivoltmètre est mal étalonné","La température est trop basse"], 0, "E°′ dépend du milieu (H₂SO₄ à 1 mol/L : 0,68 V et 1,44 V)."],
+ ["Que deviennent les solutions de cérium en fin de séance ?", ["Bidon de retraitement","Évier, avec beaucoup d'eau","Flacon d'origine"], 0, "Le cérium ne doit pas partir à l'évier."]];
+let score = 0;
+$("quiz").innerHTML = QZ.map((q,i)=>`<div class="q" id="q${i}"><b>${i+1}. ${q[0]}</b>${q[1].map((c,j)=>`<label><input type="radio" name="qz${i}" value="${j}"> ${c}</label>`).join("")}<div id="qf${i}"></div></div>`).join("");
+QZ.forEach((q,i) => { const box = $("q"+i), labs = [...box.querySelectorAll("label")]; labs.sort(() => Math.random() - 0.5).forEach(l => box.insertBefore(l, $("qf"+i))); });
+QZ.forEach((q,i) => document.querySelectorAll(`input[name=qz${i}]`).forEach(r => r.onchange = () => {
+  const box = $("q"+i); if (box.dataset.done) return; box.dataset.done = 1;
+  const g = +r.value === q[2]; if (g) score++;
+  box.querySelectorAll("label").forEach(l => { const inp = l.querySelector("input"); inp.disabled = true; if (+inp.value === q[2]) l.classList.add("good"); else if (inp === r) l.classList.add("bad"); });
+  $("qf"+i).innerHTML = `<div class="msg ${g?"ok":"ko"}">${q[3]}</div>`; $("score").textContent = score + " / " + QZ.length;
+  if (document.querySelectorAll("#quiz [data-done]").length === QZ.length) finish(5); }));
+
+// ---------- 7 fin
+const FIN = [["🛢️","Solutions de cérium (burette, bécher) → bidon de retraitement",1],["🧪","Électrode rincée à l'eau distillée et remise dans sa solution de conservation",1],["🔌","Millivoltmètre et agitateur éteints",1],["🧽","Burette vidée et rincée à l'eau distillée",1],
+ ["🚰","Solution de cérium versée à l'évier",0],["📦","Électrode rangée à sec dans le tiroir",0],["↩️","Solution de fer(II) restante reversée dans le flacon de sel de Mohr",0],["🧲","Barreau aimanté laissé dans le bécher",0]];
+$("fin").innerHTML = FIN.map((e,i)=>`<label id="f${i}"><input type="checkbox" data-i="${i}"><span class="big">${e[0]}</span>${e[1]}</label>`).join("");
+$("fin").querySelectorAll("input").forEach(c=>c.onchange=()=>$("f"+c.dataset.i).classList.toggle("sel",c.checked));
+$("finok").onclick = () => { const sel = [...$("fin").querySelectorAll("input")].filter(c=>c.checked).map(c=>+c.dataset.i);
+  const manque = FIN.filter((e,i)=>e[2]&&!sel.includes(i)), faux = sel.filter(i=>!FIN[i][2]);
+  if (!manque.length && !faux.length) { finish(6); msg("m7",`Paillasse rangée. TP terminé ! Quiz : ${score} / ${QZ.length}. N'oubliez pas d'imprimer votre carnet (onglet 4) en PDF : il est à déposer avec votre rendu.`,"ok"); return; }
+  msg("m7", (manque.length ? `Il manque ${manque.length} opération(s). ` : "") + (faux.length ? "Erreur : " + faux.map(i=>FIN[i][1]).join(" ; ") + "." : ""), "ko"); };
+
+buildNav();
+</script>
+<script>
+// ===================== GLISSER-DÉPOSER (tablette et souris) =====================
+(function(){
+"use strict";
+const css = document.createElement("style");
+css.textContent = `.step,.q label{touch-action:none;user-select:none;-webkit-user-select:none}
+.dz{border:2px dashed #2980b9;border-radius:10px;padding:10px 12px;margin:8px 0;color:#2980b9;background:#f4f9fd;text-align:center;font-size:14px;transition:background .15s}
+.dz.hot{background:#d6eaf8;border-style:solid}
+.dz small{display:block;color:#7f8c8d;font-size:12px}
+.dg-ghost{position:fixed;z-index:10000;pointer-events:none;opacity:.9;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(-2deg);max-width:80vw}
+.dg-src{opacity:.35}
+.q label.chosen{outline:2px solid #2980b9;border-radius:6px}
+@media print{.dz{display:none}}`;
+document.head.appendChild(css);
+const touch = matchMedia("(pointer: coarse)").matches;
+const T_STEP = touch ? "⬇ Glissez ici l'étape suivante" : "⬇ Glissez ici l'étape suivante <small>ou cliquez directement sur le bon bouton</small>";
+const T_ANS = touch ? "⬇ Glissez ici votre réponse" : "⬇ Glissez ici votre réponse <small>ou cochez-la</small>";
+
+// ----- zones de dépôt : procédures (ul.log + #idb) et questions (.q avec boutons radio)
+function refresh(){
+  document.querySelectorAll("ul.log[id]").forEach(ul => {
+    const host = ul.id.slice(0, -1), b = document.getElementById(host + "b"); if (!b) return;
+    let dz = document.getElementById(host + "dz");
+    if (!dz) { dz = document.createElement("div"); dz.id = host + "dz"; dz.className = "dz"; dz.dataset.kind = "step"; dz.dataset.host = host; dz.innerHTML = T_STEP; ul.after(dz); }
+    dz.style.display = b.querySelector(".step") ? "" : "none";
+  });
+  document.querySelectorAll(".q").forEach(q => {
+    const radios = q.querySelectorAll("input[type=radio]"); if (!radios.length) return;
+    const active = [...radios].some(r => !r.disabled);
+    let dz = q.querySelector(":scope > .dz");
+    if (!dz && active) { dz = document.createElement("div"); dz.className = "dz"; dz.dataset.kind = "ans"; dz.innerHTML = T_ANS;
+      const first = q.querySelector("label"); first.before(dz); }
+    if (dz && !active) dz.remove();
+  });
+}
+new MutationObserver(() => { clearTimeout(refresh.t); refresh.t = setTimeout(refresh, 30); }).observe(document.body, { childList: true, subtree: true });
+refresh();
+
+// ----- glisser (événements pointer : doigt, stylet, souris)
+let drag = null, suppress = false;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest(".step, .q label"); if (!el) return;
+  if (el.matches("label") && el.querySelector("input:disabled")) return;
+  if (e.button !== 0 && e.pointerType === "mouse") return;
+  drag = { el, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId, q: el.closest(".q") };
+}, true);
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.on) { if (Math.hypot(dx, dy) < 8) return; drag.on = true;
+    const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true); g.classList.add("dg-ghost"); g.style.width = r.width + "px";
+    drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; document.body.appendChild(g); drag.g = g; drag.el.classList.add("dg-src");
+    try { drag.el.releasePointerCapture(e.pointerId); } catch (_) {} }
+  drag.g.style.left = (e.clientX - drag.ox) + "px"; drag.g.style.top = (e.clientY - drag.oy) + "px";
+  const t = target(e); document.querySelectorAll(".dz.hot").forEach(d => d !== t && d.classList.remove("hot")); if (t) t.classList.add("hot");
+  // défilement automatique près des bords
+  if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 60) window.scrollBy(0, 12);
+  e.preventDefault();
+}, { passive: false });
+function target(e){ const el = document.elementFromPoint(e.clientX, e.clientY); const dz = el && el.closest(".dz"); if (!dz) return null;
+  if (drag.el.matches(".step") && dz.dataset.kind === "step") return dz;
+  if (drag.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === drag.q) return dz;
+  return null; }
+function end(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; if (!d.on) return;
+  d.g.remove(); d.el.classList.remove("dg-src"); document.querySelectorAll(".dz.hot").forEach(x => x.classList.remove("hot"));
+  suppress = true; setTimeout(() => suppress = false, 50);
+  const dz = (() => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest(".dz"); })();
+  if (!dz || e.type !== "pointerup") return;
+  if (d.el.matches(".step") && dz.dataset.kind === "step") { suppress = false; d.el.click(); }
+  else if (d.el.matches("label") && dz.dataset.kind === "ans" && dz.closest(".q") === d.q) {
+    const r = d.el.querySelector("input[type=radio]"); r.checked = true;
+    d.q.querySelectorAll("label").forEach(l => l.classList.remove("chosen")); d.el.classList.add("chosen");
+    dz.innerHTML = "✔ " + d.el.textContent.trim();
+    if (typeof r.onchange === "function") r.onchange({ target: r }); else r.dispatchEvent(new Event("change", { bubbles: true }));
+    const v = d.q.querySelector("button"); if (v && !r.onchange) setTimeout(() => v.click(), 250);
+  }
+}
+document.addEventListener("pointerup", end, true);
+document.addEventListener("pointercancel", end, true);
+document.addEventListener("click", e => { if (suppress) { e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+})();
+
+</script>
+</body>
+</html>
