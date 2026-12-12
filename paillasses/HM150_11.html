@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc de pertes de charge HM 150.11 – Paillasse virtuelle</title>
+<style>
+:root{--bleu:#2980b9;--fonce:#1f2d3a;--gris:#eef2f5;--bord:#cfd8e3;--ok:#1e8449;--ko:#c0392b;--warn:#d68910;--bg:#f7f9fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--fonce);font-size:14px;line-height:1.4}
+header{background:var(--fonce);color:#fff;padding:9px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px}
+header select{border-radius:6px;border:0;padding:3px 6px}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;background:var(--gris);font-size:12px}
+main{max-width:1500px;margin:0 auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px}
+@media (max-width:1150px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--bord);border-radius:10px;padding:12px;margin-bottom:12px}
+h2{color:var(--bleu);margin:0 0 8px;font-size:17px}
+h3{margin:6px 0;font-size:14px}
+.btn{border:1px solid var(--bleu);background:var(--bleu);color:#fff;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:13px;margin:2px 3px 2px 0;user-select:none}
+.btn.sec{background:#fff;color:var(--bleu)}
+.btn.on{background:var(--ok);border-color:var(--ok)}
+.btn.off{background:#7f8c8d;border-color:#7f8c8d}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.display{font-family:"Consolas","DejaVu Sans Mono",monospace;background:#16232e;color:#7CFC9A;font-size:24px;padding:6px 12px;border-radius:8px;text-align:right;min-width:130px;display:inline-block}
+.display small{font-size:12px;color:#9fb3c8;margin-left:5px}
+.msg{padding:7px 10px;border-radius:7px;margin:6px 0;font-size:13px}
+.msg.ok{background:#e8f6ee;border-left:4px solid var(--ok)}
+.msg.ko{background:#fdecea;border-left:4px solid var(--ko)}
+.msg.info{background:#eaf2f8;border-left:4px solid var(--bleu)}
+.msg.warn{background:#fef5e7;border-left:4px solid var(--warn)}
+#bench{width:100%;height:auto;background:#fbfcfd;border:1px solid var(--bord);border-radius:10px;display:block}
+#bench .tap{cursor:pointer}
+#bench .tap:hover rect{stroke:#e67e22;stroke-width:2.5}
+#bench .bv{cursor:pointer}
+#bench text{font-family:"Segoe UI",Arial,sans-serif}
+.flow{stroke-dasharray:6 10;animation:fl linear infinite}
+@keyframes fl{to{stroke-dashoffset:-32}}
+#pop{position:absolute;z-index:20;background:#fff;border:1px solid var(--bord);border-radius:9px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px;display:none;font-size:13px;min-width:200px}
+#pop b{display:block;margin-bottom:4px}
+#pop button{display:block;width:100%;text-align:left;margin:2px 0}
+.mano{display:flex;gap:6px;align-items:flex-start}
+.mano figure{margin:0;text-align:center;font-size:11px;color:#567}
+select.s{padding:4px;border:1px solid var(--bord);border-radius:6px;font-size:13px;max-width:150px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}
+table.t{border-collapse:collapse;font-size:12px;width:100%}
+table.t td,table.t th{border:1px solid var(--bord);padding:3px 6px;text-align:left}
+table.t th{background:var(--gris)}
+details summary{cursor:pointer;font-weight:600;color:var(--bleu)}
+.hint{font-size:12px;color:#567}
+input[type=range]{width:180px;vertical-align:middle}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+ <h1>Banc de pertes de charge HM 150.11 · Paillasse virtuelle</h1>
+ <span class="pill" style="background:#2980b9;color:#fff">BUT1 GCGP – IUT d'Aix-Marseille</span>
+ <span class="sp">Eau : <b id="temp">—</b> · Écoulement du temps <select id="speed"><option value="1">×1 (réel)</option><option value="2">×2</option><option value="5">×5</option><option value="10">×10</option></select>
+  <button class="btn sec" id="reset" style="padding:3px 8px">Réinitialiser le banc</button></span>
+</header>
+<main>
+ <div>
+  <div class="card" style="position:relative">
+   <h2>Banc d'essai (vue de face)</h2>
+   <svg id="bench" viewBox="0 0 1000 640"></svg>
+   <div id="pop"></div>
+   <p class="hint">Cliquez sur un robinet à boisseau sphérique pour l'ouvrir ou le fermer (poignée parallèle à la conduite = ouvert). Cliquez sur une chambre annulaire (prise de pression) pour y raccorder un flexible de manomètre.</p>
+  </div>
+  <div class="row">
+   <div class="card" style="flex:1 1 380px">
+    <h2>Module de base HM 150</h2>
+    <div class="row">
+     <div>
+      <p>Pompe : <button class="btn off" id="pump">Arrêtée</button></p>
+      <p>Robinet principal : <input type="range" id="theta" min="0" max="90" step="1" value="0"> <b id="thv">fermé</b></p>
+      <p>Vanne de réglage du débitmètre : <span class="display" style="font-size:20px;min-width:110px" id="v7v">0<small>tour</small></span><br>
+       <button class="btn sec" data-v7="-1">− 1</button><button class="btn sec" data-v7="-0.25">− ¼</button><button class="btn sec" data-v7="-0.05">− fin</button><button class="btn sec" data-v7="0.05">+ fin</button><button class="btn sec" data-v7="0.25">+ ¼</button><button class="btn sec" data-v7="1">+ 1</button> <span class="hint">(0 à 8 tours)</span></p>
+      <p>Bonde du réservoir de mesure : <button class="btn sec" id="bonde">Ouverte</button></p>
+      <p>Chronomètre : <span class="display" id="chr">0,00<small>s</small></span><br>
+       <button class="btn" id="chs">▶ Départ</button><button class="btn sec" id="chz">Remise à zéro</button></p>
+     </div>
+     <div class="mano"><figure><svg id="rota" width="110" height="300" viewBox="0 0 110 300"></svg><figcaption>Débitmètre à flotteur</figcaption></figure>
+      <figure><svg id="rotal" width="100" height="300" viewBox="0 0 100 300"></svg><figcaption>Loupe (L/h)</figcaption></figure>
+      <figure><svg id="tank" width="150" height="300" viewBox="0 0 150 300"></svg><figcaption>Réservoir de mesure</figcaption></figure>
+      <figure><svg id="tankl" width="100" height="300" viewBox="0 0 100 300"></svg><figcaption>Loupe (L)</figcaption></figure></div>
+    </div>
+    <div id="mhm"></div>
+   </div>
+   <div class="card" style="flex:1 1 380px">
+    <h2>Section de mesure mobile VI</h2>
+    <p>Objet monté : <b id="objn">aucun</b></p>
+    <p><select class="s" id="objsel" style="max-width:240px"><option value="robinet">Robinet à siège incliné DN 15</option><option value="vanne">Vanne à manchon DN 15</option><option value="buse">Buse de mesure Ø 14 mm</option><option value="diaph">Diaphragme Ø 18,5 mm</option><option value="venturi">Tube de Venturi 28,4 – 14,0 mm</option></select>
+     <select class="s" id="objdir"><option value="0">sens d'écoulement →</option><option value="1">monté à l'envers ←</option></select><br>
+     <button class="btn" id="mount">Monter</button><button class="btn sec" id="unmount">Démonter</button></p>
+    <div id="hw" class="hide"><p>Volant de l'objet : <span class="display" style="font-size:20px;min-width:110px" id="hwv">0<small>tour</small></span><br>
+     <button class="btn sec" data-hw="-1">− 1</button><button class="btn sec" data-hw="-0.25">− ¼</button><button class="btn sec" data-hw="0.25">+ ¼</button><button class="btn sec" data-hw="1">+ 1</button> tour</p></div>
+    <p>Vanne d'arrêt (sortie VI) : <span class="display" style="font-size:20px;min-width:110px" id="rvv">0<small>tour</small></span><br>
+     <button class="btn sec" data-rv="-1">− 1</button><button class="btn sec" data-rv="-0.25">− ¼</button><button class="btn sec" data-rv="0.25">+ ¼</button><button class="btn sec" data-rv="1">+ 1</button> tour <span class="hint">(0 = fermée, 6 = grande ouverte)</span></p>
+    <div id="mvi"></div>
+   </div>
+  </div>
+  <div class="card">
+   <details><summary>Utilisation du manomètre (d'après la notice du banc)</summary>
+    <ol style="margin:8px 0 4px 18px;padding:0">
+     <li><b>Raccorder</b> les deux flexibles aux prises voulues (raccords rapides à fermeture automatique) ; ouvrir le robinet à boisseau de la section, pompe en marche.</li>
+     <li><b>Purger</b> : vanne de purge du haut fermée, vannes de vidange du bas ouvertes. L'eau qui traverse les flexibles chasse les bulles d'air.</li>
+     <li><b>Couper l'écoulement</b> (par exemple en fermant la sortie), puis fermer doucement et en même temps les deux vannes de vidange : les colonnes montent ensemble.</li>
+     <li><b>Régler le zéro</b> au milieu de l'échelle en entrouvrant la vanne de purge. Elle ne permet que de faire monter les niveaux : s'ils sont trop hauts, vidanger et recommencer la purge.</li>
+     <li><b>Mesurer</b> : régler le débit, lire Δh = h₁ − h₂ (valeur moyenne si les niveaux oscillent). La vanne de purge reste fermée pendant la mesure ; si une colonne déborde, réduire le débit et refaire le zéro.</li>
+     <li><b>Débit</b> : il se règle avec la vanne du débitmètre à flotteur (lecture en haut du flotteur, en L/h). L'indication n'est qu'approchée : étalonnez-la par empotage (volume recueilli dans le réservoir de mesure / durée).</li>
+     <li><b>Terminer</b> : couper l'écoulement, arrêter la pompe, ouvrir la vanne de purge et les vannes de vidange.</li></ol>
+   </details>
+  </div>
+  <div class="card">
+   <details><summary>Fiche technique du banc</summary>
+    <div class="row" style="margin-top:8px">
+     <div style="flex:1 1 360px"><table class="t"><tr><th>Section</th><th>Prises</th><th>Contenu entre les prises</th><th>Longueur</th></tr>
+      <tr><td rowspan="3">I</td><td>I-1 → I-2</td><td>élargissement brusque d = 17,0 → 28,4 mm</td><td>125 mm</td></tr>
+      <tr><td>I-2 → I-3</td><td>tube droit d = 28,4 mm</td><td>600 mm</td></tr>
+      <tr><td>I-3 → I-4</td><td>rétrécissement brusque d = 28,4 → 17,0 mm</td><td>125 mm</td></tr>
+      <tr><td>II</td><td>II-1 → II-2</td><td>tube droit d = 17,0 mm</td><td>800 mm</td></tr>
+      <tr><td rowspan="4">III / IV</td><td>III-1 → III-2</td><td>passage droit du raccord en Y à 45°</td><td>150 mm</td></tr>
+      <tr><td>III-1 → III-Y → IV-2</td><td>dérivation du raccord en Y (vers IV)</td><td>175 + 175 mm</td></tr>
+      <tr><td>III-3 → III-4</td><td>passage droit du raccord en T</td><td>150 mm</td></tr>
+      <tr><td>III-3 → III-T → IV-4</td><td>dérivation du raccord en T (vers IV)</td><td>115 + 115 mm</td></tr>
+      <tr><td rowspan="3">V</td><td>V-1 → V-2</td><td>2 angles à 90°</td><td>203 mm</td></tr>
+      <tr><td>V-2 → V-3</td><td>2 coudes à 90°</td><td>322 mm</td></tr>
+      <tr><td>V-3 → V-4</td><td>2 angles à 45°</td><td>247 mm</td></tr>
+      <tr><td rowspan="2">VI</td><td>VI-1 → VI-2</td><td>robinet à siège incliné / vanne à manchon (d = 15 mm) / organe déprimogène</td><td>205 / 280 / 240 mm</td></tr>
+      <tr><td>OBJ-1 → OBJ-2</td><td>prises propres à la buse, au diaphragme ou au Venturi (amont D = 28,4 mm ; Venturi A₁ = 338,6 mm², A₂ = 84,6 mm²)</td><td>–</td></tr></table>
+      <p class="hint">Tubes PVC 20 × 1,5 (d = 17,0 mm) et 32 × 1,8 (d = 28,4 mm). Manomètres à deux tubes : 0 à 1000 mm CE. Débit : débitmètre à flotteur 0–2500 L/h (indicatif), à étalonner par empotage dans le réservoir de mesure du HM 150.</p></div>
+     <div style="flex:0 1 300px"><table class="t"><tr><th>T (°C)</th><th>ρ (kg/m³)</th><th>ν (10⁻⁶ m²/s)</th></tr><tbody id="tprop"></tbody></table></div>
+    </div></details>
+  </div>
+ </div>
+ <div>
+  <div class="card" id="M1"></div>
+  <div class="card" id="M2"></div>
+ </div>
+</main>
+<script>
+// ===== Modèle hydraulique du banc HM 150.11 sur module HM 150 =====
+(function(G){
+"use strict";
+const g = 9.81, AATM = 10.33;
+const TT = [15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30];
+const NU = [1.134,1.106,1.079,1.053,1.028,1.004,0.980,0.957,0.935,0.914,0.894,0.875,0.856,0.837,0.819,0.801];
+const RH = [999.0,998.8,998.7,998.5,998.4,998.2,998.0,997.8,997.5,997.3,997.0,996.8,996.5,996.2,995.9,995.6];
+const interp = (T, Y) => { const i = Math.max(0, Math.min(TT.length - 2, Math.floor(T - 15))), f = T - TT[i]; return Y[i] + (Y[i+1] - Y[i]) * f; };
+const area = d => Math.PI * d * d / 4;
+const D17 = 0.017, D28 = 0.0284, D15 = 0.015;
+
+function makeBench(){
+  const B = {
+    T: 20, nu: 1.004e-6, rho: 998.2,
+    pump: false, theta: 90,            // robinet principal (°)
+    bv: { I:false, II:false, IIIL:false, IIIM:true, IIIR:true, IVL:false, IVM:true, IVR:true, V:false, VI:false, OUT:true },
+    rv6: 0,
+    v7: 0,                             // vanne de réglage du débitmètre à flotteur (tours, 0 à 8)
+    rotA: 1.0,                         // débit réel / débit indiqué                            // vanne d'arrêt de la section VI (tours, 0 à 6)
+    obj: null,                         // {type, rev, turns}
+    H0: 8.3, kp: 8.3 / Math.pow(72 / 60000, 2),
+    zOut: 0.85, zMano: 0.55,
+    res: null
+  };
+  B.setT = T => { B.T = T; B.nu = interp(T, NU) * 1e-6; B.rho = interp(T, RH); };
+
+  // ---- coefficients
+  const lam = (Re) => { if (Re < 1e-6) return 0; const lL = 64 / Re, lT = 0.3164 / Math.pow(Math.max(Re, 1), 0.25);
+    if (Re <= 2000) return lL; if (Re >= 3500) return lT; const f = (Re - 2000) / 1500; return lL * (1 - f) + lT * f; };
+  const phiBall = th => th <= 0 ? 0 : Math.pow(th / 90, 1.6);
+  const zV7 = () => { const x = B.v7; if (x <= 0) return Infinity; const p = Math.min(1, x / 8); return 0.6 + 6 * Math.pow(1 / Math.pow(p, 1.3) - 1, 2); };
+  const zMain = () => { const p = phiBall(B.theta); return p <= 0 ? Infinity : 0.3 + 6 * Math.pow(1 / p - 1, 2); };
+  // robinet à siège incliné (réf. d = 17 mm), 0 à 10 tours
+  B.vp = { rt: 0.6, rc: 16, gc: 8, ge: 1.5 };
+  const phiRob = x => Math.min(1, Math.pow(x / 5, B.vp.rt));
+  const zRob = (x, rev) => { if (x <= 0) return Infinity; const p = phiRob(x); return (rev ? 8.6 : 5.1) + B.vp.rc * Math.pow(1 / p - 1, 2); };
+  // vanne à manchon (réf. d = 15 mm), 0 à 3,5 tours
+  const phiGate = x => { const s = Math.min(1, x / 3.5); const th = 2 * Math.acos(1 - 2 * s); return (th - Math.sin(th)) / (2 * Math.PI); };
+  const zGate = x => { if (x <= 0) return Infinity; const p = Math.max(phiGate(x), 1e-4); return 1.56 + B.vp.gc * Math.pow(1 / p - 1, B.vp.ge); };
+  // vanne d'arrêt de sortie VI (réf. 17 mm), 0 à 6 tours
+  const zRv = x => { if (x <= 0) return Infinity; const p = Math.min(1, (1 - Math.exp(-x / 1.3)) / (1 - Math.exp(-6 / 1.3))); return 3.0 + 25 * Math.pow(1 / p - 1, 2); };
+  // organes déprimogènes
+  const METER = {
+    buse:      { A: area(0.014),  A1: area(D28), alpha: 1.035, kp: 0.62, l: 0.300 },
+    diaph:     { A: area(0.0185), A1: area(D28), alpha: 0.755, kp: 0.55, l: 0.300 },
+    venturi:   { A: 84.6e-6,      A1: 338.6e-6, alpha: 1.010, kp: 0.15, l: 0.300 } };
+  B.METER = METER;
+
+  // ---- réseau
+  const N = ["T0","L","R","n1a","n1b","n1c","n1d","n2a","n2b","n3a","J3Y","n3b","nYd","n3c","J3T","n3d","nTv","n4a","J4Y","n4b","n4c","J4T","n4d","n5a","n5b","n5c","n5d","n6a","n6o","n6b"];
+  const idx = {}; N.forEach((n,i) => idx[n] = i);
+  const pipe = (L, d) => ({ t:"pipe", L, d }), xi = (z, d) => ({ t:"xi", z, d }), ball = (k, d) => ({ t:"ball", k, d: d || D17 }), fn = (f, d) => ({ t:"fn", f, d });
+  const enl = (d1, d2) => xi(Math.pow(1 - (d1*d1)/(d2*d2), 2), d1), con = (d2) => xi(0.33, d2);
+  const TEE = 2.8;
+  const E = [
+   { id:"pump", a:"T0", b:"L", pump:true, parts:[ xi(3.0, D17), fn(zMain, D17), xi(1.8, D17), fn(zV7, D17) ] },
+   // I
+   { id:"I0", a:"L", b:"n1a", parts:[ ball("I"), pipe(0.25, D17), xi(TEE + 4.5, D17) ] },
+   { id:"I1", a:"n1a", b:"n1b", parts:[ pipe(0.06, D17), enl(D17, D28), pipe(0.065, D28) ] },
+   { id:"I2", a:"n1b", b:"n1c", parts:[ pipe(0.60, D28) ] },
+   { id:"I3", a:"n1c", b:"n1d", parts:[ pipe(0.065, D28), con(D17), pipe(0.06, D17) ] },
+   { id:"I4", a:"n1d", b:"R", parts:[ pipe(0.25, D17), xi(TEE, D17) ] },
+   // II
+   { id:"II0", a:"L", b:"n2a", parts:[ ball("II"), pipe(0.30, D17), xi(TEE, D17) ] },
+   { id:"II1", a:"n2a", b:"n2b", parts:[ pipe(0.80, D17) ] },
+   { id:"II2", a:"n2b", b:"R", parts:[ pipe(0.25, D17), xi(TEE, D17) ] },
+   // III
+   { id:"III0", a:"L", b:"n3a", parts:[ ball("IIIL"), pipe(0.20, D17), xi(TEE, D17) ] },
+   { id:"III1", a:"n3a", b:"J3Y", parts:[ pipe(0.075, D17) ], jun:{ j:"J3Y", kind:"Y" } },
+   { id:"III2", a:"J3Y", b:"n3b", parts:[ pipe(0.075, D17) ], jun:{ j:"J3Y", kind:"Y" } },
+   { id:"Yd1",  a:"J3Y", b:"nYd", parts:[ pipe(0.10, D17) ], jun:{ j:"J3Y", kind:"Y", branch:true } },
+   { id:"Yd2",  a:"nYd", b:"J4Y", parts:[ pipe(0.10, D17) ], jun:{ j:"J4Y", kind:"Y", branch:true } },
+   { id:"III3", a:"n3b", b:"n3c", parts:[ ball("IIIM"), pipe(0.35, D17) ] },
+   { id:"III4", a:"n3c", b:"J3T", parts:[ pipe(0.075, D17) ], jun:{ j:"J3T", kind:"T" } },
+   { id:"III5", a:"J3T", b:"n3d", parts:[ pipe(0.075, D17) ], jun:{ j:"J3T", kind:"T" } },
+   { id:"Tv1",  a:"J3T", b:"nTv", parts:[ pipe(0.04, D17) ], jun:{ j:"J3T", kind:"T", branch:true } },
+   { id:"Tv2",  a:"nTv", b:"J4T", parts:[ pipe(0.04, D17) ], jun:{ j:"J4T", kind:"T", branch:true } },
+   { id:"III6", a:"n3d", b:"R", parts:[ ball("IIIR"), pipe(0.15, D17), xi(TEE, D17) ] },
+   // IV
+   { id:"IV0", a:"L", b:"n4a", parts:[ ball("IVL"), pipe(0.50, D17), xi(TEE, D17) ] },
+   { id:"IV1", a:"n4a", b:"J4Y", parts:[ pipe(0.075, D17) ], jun:{ j:"J4Y", kind:"Y" } },
+   { id:"IV2", a:"J4Y", b:"n4b", parts:[ pipe(0.075, D17) ], jun:{ j:"J4Y", kind:"Y" } },
+   { id:"IV3", a:"n4b", b:"n4c", parts:[ ball("IVM"), pipe(0.35, D17) ] },
+   { id:"IV4", a:"n4c", b:"J4T", parts:[ pipe(0.075, D17) ], jun:{ j:"J4T", kind:"T" } },
+   { id:"IV5", a:"J4T", b:"n4d", parts:[ pipe(0.075, D17) ], jun:{ j:"J4T", kind:"T" } },
+   { id:"IV6", a:"n4d", b:"R", parts:[ ball("IVR"), pipe(0.15, D17), xi(TEE, D17) ] },
+   // V
+   { id:"V0", a:"L", b:"n5a", parts:[ ball("V"), pipe(0.25, D17), xi(TEE + 2.5, D17) ] },
+   { id:"V1", a:"n5a", b:"n5b", parts:[ pipe(0.203, D17), fn(() => B.xiV.a90, D17) ] },
+   { id:"V2", a:"n5b", b:"n5c", parts:[ pipe(0.322, D17), fn(() => B.xiV.c90, D17) ] },
+   { id:"V3", a:"n5c", b:"n5d", parts:[ pipe(0.247, D17), fn(() => B.xiV.a45, D17) ] },
+   { id:"V4", a:"n5d", b:"R", parts:[ pipe(0.55, D17), xi(TEE, D17) ] },
+   // sortie du collecteur
+   { id:"OUT", a:"R", b:"T0", lift:true, parts:[ ball("OUT"), pipe(0.6, D17), xi(4.0, D17) ] },
+   // VI
+   { id:"VI0", a:"L", b:"n6a", parts:[ ball("VI"), pipe(0.30, D17), xi(0.3, D17) ] },
+   { id:"VI1", a:"n6a", b:"n6o", obj:1, parts:[] },
+   { id:"VI2", a:"n6o", b:"n6b", obj:2, parts:[] },
+   { id:"VIleak", a:"n6a", b:"T0", leak:true, parts:[ xi(1.2, D17) ] },
+   { id:"VI3", a:"n6b", b:"T0", lift:true, parts:[ pipe(0.35, D17), fn(() => zRv(B.rv6), D17), xi(1.5, D17) ] } ];
+  B.xiV = { a90: 3.11, c90: 3.02, a45: 0.94 };
+
+  // parties de la section VI selon l'objet monté
+  function objParts(k){ const o = B.obj; if (!o) return null;
+    if (o.type === "robinet") return k === 1 ? [ pipe(0.10, D17), fn(() => zRob(o.turns, o.rev), D17) ] : [ pipe(0.105, D17) ];
+    if (o.type === "vanne") return k === 1 ? [ pipe(0.06, D17), enl(D17, D15 + 0.0001), pipe(0.08, D15), fn(() => zGate(o.turns), D15) ] : [ pipe(0.08, D15), xi(0.1, D17), pipe(0.06, D17) ];
+    const m = METER[o.type], d1 = Math.sqrt(4 * m.A1 / Math.PI);
+    if (k === 1) return [ pipe(0.08, D17), enl(D17, d1), pipe(0.04, d1) ];
+    return [ { t:"meter", m, rev:o.rev }, pipe(0.04, d1), con(D17), pipe(0.08, D17) ]; }
+
+  // ---- pertes de charge d'une partie et d'une arête (Q en m³/s, Q ≥ 0)
+  function partLoss(p, Q, e){ const a = Math.abs(Q);
+    if (p.t === "meter") { const al = p.rev ? p.m.alpha * (B.obj.type === "buse" ? 0.80 : B.obj.type === "venturi" ? 0.85 : 0.97) : p.m.alpha, kp = p.rev ? Math.min(0.95, p.m.kp * (B.obj.type === "venturi" ? 4.5 : 1.25)) : p.m.kp;
+      const v = a / (al * p.m.A); return kp * v * v / (2 * g); }
+    const v = a / area(p.d);
+    if (p.t === "pipe") { const Re = v * p.d / B.nu; return lam(Re) * p.L / p.d * v * v / (2 * g); }
+    if (p.t === "xi") return p.z * v * v / (2 * g);
+    if (p.t === "fn") return p.f() * v * v / (2 * g);
+    if (p.t === "ball") return 0.08 * v * v / (2 * g);
+    return 0; }
+  function edgeParts(e){ return e.obj ? (objParts(e.obj) || []) : e.parts; }
+  function closed(e){ if (e.pump) return !B.pump || B.theta <= 0 || B.v7 <= 0; if (e.obj && !B.obj) return true; if (e.leak && B.obj) return true;
+    for (const p of edgeParts(e)) { if (p.t === "ball" && !B.bv[p.k]) return true; if (p.t === "fn" && !isFinite(p.f())) return true; } return false; }
+  function loss(e, Q){ let s = 0; for (const p of edgeParts(e)) s += partLoss(p, Q, e); if (e.jz) { const v = Math.abs(Q) / area(D17); s += e.jz * v * v / (2 * g); } return s; }
+  // h(Q) = H_a − H_b, croissante en Q
+  const QM = 0.01;
+  function hOf(e, Q){
+    if (e.pump) return -(B.H0 - B.kp * Q * Q - loss(e, Q));
+    const L = loss(e, Q); if (e.lift) return B.zOut + L; return Q >= 0 ? L : -loss(e, -Q); }
+  function qOf(e, dH){
+    let lo, hi; if (e.pump || e.lift) { lo = 0; hi = QM; const h0 = hOf(e, 0); if (dH <= h0) return (dH - h0) * 1e-7; } else { lo = -QM; hi = QM; }
+    if (dH >= hOf(e, hi)) return hi;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (hOf(e, m) > dH) hi = m; else lo = m; } return (lo + hi) / 2; }
+
+  function solve(){
+    const starts = [B.res ? B.res.H.slice() : null, new Array(N.length).fill(0), new Array(N.length).fill(B.H0 * 0.6), new Array(N.length).fill(B.H0)].filter(Boolean);
+    let best = null;
+    for (const H0 of starts) { const r = solve1(H0); if (!best || r.f < best.f) best = r; if (r.f < 1e-8) break; }
+    B.res = best; return best; }
+  function solve1(Hs){
+    const n = N.length, H = Hs.slice(); H[idx.T0] = 0;
+    const open = E.filter(e => !closed(e));
+    E.forEach(e => { e.jz = 0; e.jv = 0; });
+    const t0 = idx.T0;
+    function resid(Hv, Qe){ const F = new Array(n).fill(0);
+      for (const e of open) { const a = idx[e.a], b = idx[e.b], Q = qOf(e, Hv[a] - Hv[b]); Qe[e.id] = Q; F[a] -= Q; F[b] += Q; }
+      F[t0] = 0; return F; }
+    const nrm = F => Math.sqrt(F.reduce((s,x) => s + x*x, 0));
+    let Qe = {};
+    for (let outer = 0; outer < 6; outer++) {
+      let F = resid(H, Qe), f0 = nrm(F);
+      for (let it = 0; it < 80 && f0 > 1e-10; it++) {
+        const J = Array.from({length:n}, () => new Array(n).fill(0));
+        for (const e of open) { const a = idx[e.a], b = idx[e.b], dH = H[a] - H[b];
+          const d = Math.max(1e-6, Math.abs(dH) * 1e-4), dq = Math.max(1e-11, (qOf(e, dH + d) - qOf(e, dH - d)) / (2 * d));
+          J[a][a] -= dq; J[a][b] += dq; J[b][b] -= dq; J[b][a] += dq; }
+        for (let i = 0; i < n; i++) J[i][i] -= 1e-11;
+        for (let j = 0; j < n; j++) J[t0][j] = 0; J[t0][t0] = 1;
+        const A = J.map((r,i) => r.concat([-F[i]]));
+        for (let c = 0; c < n; c++) { let p = c; for (let r = c+1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; const tmp = A[c]; A[c] = A[p]; A[p] = tmp;
+          const pv = A[c][c] || 1e-18; for (let r = 0; r < n; r++) if (r !== c && A[r][c]) { const f = A[r][c] / pv; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; } }
+        const dx = A.map((r,i) => Math.max(-5, Math.min(5, r[n] / (r[i] || 1e-18))));
+        let s = 1, ok = false;
+        for (let ls = 0; ls < 25; ls++) { const Hn = H.map((h,i) => h + s * dx[i]), Qn = {}, Fn = resid(Hn, Qn), fn = nrm(Fn);
+          if (fn < f0 * (1 - 1e-4 * s) || ls === 24) { for (let i = 0; i < n; i++) H[i] = Hn[i]; Qe = Qn; F = Fn; ok = fn < f0; f0 = fn; break; } s *= 0.5; }
+        if (!ok && s < 1e-6) break; }
+      // pertes aux raccords (fonction de la répartition des débits), ramenées à la vitesse propre de chaque branche
+      const JN = ["J3Y","J3T","J4Y","J4T"]; let ch = 0;
+      for (const j of JN) { const es = open.filter(e => e.jun && e.jun.j === j); if (es.length < 2) continue;
+        const flows = es.map(e => ({ e, q: (e.b === j ? 1 : -1) * (Qe[e.id] || 0) }));
+        const tot = flows.reduce((s,f) => s + Math.max(0, f.q), 0); if (tot < 1e-7) continue;
+        const ins = flows.filter(f => f.q > 1e-9), outs = flows.filter(f => f.q < -1e-9);
+        const sep = ins.length === 1, com = sep ? ins[0] : outs[0]; if (!com) continue;
+        const kind = es[0].jun.kind;
+        for (const f of flows) { if (f === com || Math.abs(f.q) < 1e-9) { f.e.jz = 0; continue; } const q = Math.abs(f.q) / tot, br = !!f.e.jun.branch; let z;
+          if (sep) z = br ? (kind === "T" ? 1.0 + 0.3 * q * q : 0.9 - 1.0 * q + 0.7 * q * q) : 0.4 * q * q;
+          else z = br ? (kind === "T" ? -0.9 * (1 - q) * (1 - q) + 1.3 * q * q : -0.9 * (1 - q) * (1 - q) + 0.45 * q * q) : (kind === "T" ? 1.55 * q - q * q : 1.0 * q - 0.6 * q * q);
+          const zo = Math.min(40, Math.max(0, z) / (q * q));                 // ramené à la vitesse de la branche
+          ch = Math.max(ch, Math.abs(zo - f.e.jz)); f.e.jz = zo; f.e.jraw = z; } }
+      if (ch < 1e-3) break; }
+    const Q = {}; E.forEach(e => Q[e.id] = closed(e) ? 0 : (Qe[e.id] || 0));
+    const Ff = resid(H, {}); return { H, Q, f: nrm(Ff) }; }
+
+  // ---- prises de pression
+  const TAPS = [
+    ["I-1","n1a","I0",D17], ["I-2","n1b","I2",D28], ["I-3","n1c","I2",D28], ["I-4","n1d","I4",D17],
+    ["II-1","n2a","II1",D17], ["II-2","n2b","II1",D17],
+    ["III-1","n3a","III1",D17], ["III-2","n3b","III3",D17], ["III-Y","nYd","Yd1",D17], ["III-3","n3c","III3",D17], ["III-4","n3d","III6",D17], ["III-T","nTv","Tv1",D17],
+    ["IV-1","n4a","IV1",D17], ["IV-2","n4b","IV3",D17], ["IV-3","n4c","IV3",D17], ["IV-4","n4d","IV6",D17],
+    ["V-1","n5a","V1",D17], ["V-2","n5b","V2",D17], ["V-3","n5c","V3",D17], ["V-4","n5d","V4",D17],
+    ["VI-1","n6a","VI1",D17], ["VI-2","n6b","VI3",D17] ];
+  B.TAPS = TAPS.map(t => t[0]).concat(["OBJ-1","OBJ-2"]);
+  // charge piézométrique (m, référence : surface du réservoir) d'une prise
+  B.piezo = id => { const r = B.res; if (!r) return 0;
+    if (id === "OBJ-1" || id === "OBJ-2") { if (!B.obj || !METER[B.obj.type]) return NaN; const m = METER[B.obj.type], Q = r.Q.VI2 || 0, H = r.H[idx.n6o];
+      const v1 = Q / m.A1, p1 = H - v1 * v1 / (2 * g); if (id === "OBJ-1") return p1;
+      const al = B.obj.rev ? m.alpha * (B.obj.type === "buse" ? 0.80 : B.obj.type === "venturi" ? 0.85 : 0.97) : m.alpha, vt = Q / (al * m.A);
+      return p1 - (vt * vt - v1 * v1) / (2 * g) - (B.obj.rev && B.obj.type === "venturi" ? 0.3 * vt * vt / (2 * g) : 0) + v1 * v1 / (2 * g) * 0; }
+    const t = TAPS.find(x => x[0] === id); if (!t) return NaN;
+    if ((id === "VI-1" || id === "VI-2") && !B.obj) return 0;
+    const Q = r.Q[t[2]] || 0, v = Q / area(t[3]); return r.H[idx[t[1]]] - v * v / (2 * g); };
+  // indication du débitmètre à flotteur (L/h)
+  B.rotaRead = () => B.flow() * 3.6e6 / (B.rotA * (1 + 0.012 * Math.sin(B.flow() * 3.6e6 / 400)));
+  B.flow = () => { const r = B.res; if (!r) return 0; return Math.max(0, r.Q.pump || 0); };
+  B.flowTank = () => { const r = B.res; if (!r) return 0; return Math.max(0, r.Q.OUT || 0) + Math.max(0, r.Q.VI3 || 0) + Math.max(0, r.Q.VIleak || 0); };
+  B.E = E; B.idx = idx; B.solve = solve; B.closed = closed;
+  B.const = { g, AATM, D17, D28, D15 };
+  return B;
+}
+G.makeBench = makeBench;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fr = (x, n) => x.toFixed(n).replace(".", ",");
+const msg = (el, t, cls) => { $(el).innerHTML = t ? `<div class="msg ${cls}">${t}</div>` : ""; };
+const B = makeBench();
+const AATM = 10.33, TOP = 1.0, TT = 1.06;      // haut d'échelle (m), haut des tubes avec liaison (m)
+let SPEED = 1, dirty = true, simT = 0;
+const ST = { V:0, bonde:true, chr:0, chrRun:false, Qdisp:0 };
+function initT(){ const T = Math.round((18 + 5 * Math.random()) * 10) / 10; B.setT(T); B.rotA = 0.97 + 0.08 * Math.random(); $("temp").textContent = fr(T,1) + " °C"; }
+initT();
+$("tprop").innerHTML = [15,16,17,18,19,20,21,22,23,24,25].map(T => { const b = makeBench(); b.setT(T); return `<tr><td>${T}</td><td>${fr(b.rho,1)}</td><td>${fr(b.nu*1e6,3)}</td></tr>`; }).join("");
+
+// ===================== dessin du banc =====================
+const SV = $("bench"), NS = "http://www.w3.org/2000/svg";
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p || SV).appendChild(e); return e; };
+const SEG = [];   // {path, edge}
+function pipe(pts, edge, w){ const d = "M " + pts.map(p => p.join(" ")).join(" L ");
+  const base = el("path", { d, fill:"none", stroke:"#dfe7ee", "stroke-width": (w||9) + 4, "stroke-linejoin":"round", "stroke-linecap":"round" });
+  const water = el("path", { d, fill:"none", stroke:"#cde3f3", "stroke-width": w||9, "stroke-linejoin":"round", "stroke-linecap":"round" });
+  const fl = el("path", { d, fill:"none", stroke:"#2e86de", "stroke-width": Math.max(2,(w||9) - 6), "stroke-linecap":"round", class:"flow", opacity:0 });
+  SEG.push({ water, fl, edge }); return water; }
+function curve(d, edge, w){ const base = el("path", { d, fill:"none", stroke:"#dfe7ee", "stroke-width": (w||9) + 4 });
+  const water = el("path", { d, fill:"none", stroke:"#cde3f3", "stroke-width": w||9 });
+  const fl = el("path", { d, fill:"none", stroke:"#2e86de", "stroke-width":3, class:"flow", opacity:0 }); SEG.push({ water, fl, edge }); }
+const BVPOS = {};
+function ballValve(k, x, y, vert){ const g = el("g", { class:"bv", transform:`translate(${x},${y})` });
+  el("rect", { x:-11, y:-11, width:22, height:22, rx:4, fill:"#fff", stroke:"#567" }, g); el("circle", { r:6, fill:"#ccd" }, g);
+  const h = el("rect", { x:-3, y:-17, width:6, height:34, rx:3, fill:"#c0392b" }, g); g.onclick = () => { B.bv[k] = !B.bv[k]; dirty = true; drawValves(); };
+  BVPOS[k] = { h, vert, g }; }
+function drawValves(){ for (const k in BVPOS) { const { h, vert } = BVPOS[k], o = B.bv[k];
+  h.setAttribute("transform", `rotate(${(o ? 90 : 0) + (vert ? 90 : 0)})`); h.setAttribute("fill", o ? "#1e8449" : "#c0392b"); } }
+const TAPPOS = {};
+function tap(id, x, y, lx, ly){ const g = el("g", { class:"tap", transform:`translate(${x},${y})` });
+  el("rect", { x:-9, y:-9, width:18, height:18, rx:3, fill:"#9aa7b3", stroke:"#4a5866", "stroke-width":1.2 }, g); el("circle", { r:3.5, fill:"#2c3e50" }, g);
+  el("text", { x: lx || 0, y: ly || -14, "font-size":11, "text-anchor":"middle", fill:"#2c3e50", "font-weight":600 }, g).textContent = id;
+  const mk = el("text", { x:0, y:24, "font-size":10, "text-anchor":"middle", fill:"#8e44ad", "font-weight":700 }, g);
+  g.onclick = ev => tapMenu(id, ev); TAPPOS[id] = { x, y, mk }; }
+function label(t, x, y, s, c, a){ const e = el("text", { x, y, "font-size": s||14, fill: c||"#1f2d3a", "font-weight":700, "text-anchor": a||"start" }); e.textContent = t; return e; }
+function build(){
+  SV.innerHTML = ""; SEG.length = 0;
+  el("rect", { x:20, y:30, width:960, height:520, rx:8, fill:"#f2f5f8", stroke:"#c9d3dc" });
+  // collecteurs
+  pipe([[50,575],[50,70]], "pump", 11); pipe([[950,70],[950,575]], "OUT", 11);
+  label("arrivée", 58, 600, 12, "#567"); label("sortie", 905, 600, 12, "#567");
+  el("path", { d:"M 40 615 L 50 590 L 60 615 Z", fill:"#2e86de" }); el("path", { d:"M 940 590 L 950 615 L 960 590 Z", fill:"#2e86de" });
+  // I
+  label("I", 30, 74); pipe([[50,70],[205,70]], "I0"); pipe([[205,70],[225,70]], "I1"); pipe([[225,70],[740,70]], "I2", 15); pipe([[740,70],[760,70]], "I3"); pipe([[760,70],[950,70]], "I4");
+  ballValve("I", 110, 70); tap("I-1", 175, 70); tap("I-2", 265, 70); tap("I-3", 700, 70); tap("I-4", 795, 70);
+  // II
+  label("II", 26, 144); pipe([[50,140],[950,140]], "II1"); ballValve("II", 110, 140); tap("II-1", 175, 140); tap("II-2", 795, 140);
+  // III
+  label("III", 22, 219); pipe([[50,215],[190,215]], "III0"); pipe([[190,215],[235,215]], "III1"); pipe([[235,215],[330,215]], "III2"); pipe([[330,215],[630,215]], "III3");
+  pipe([[630,215],[660,215]], "III4"); pipe([[660,215],[760,215]], "III5"); pipe([[760,215],[950,215]], "III6");
+  pipe([[235,215],[275,252]], "Yd1"); pipe([[275,252],[315,290]], "Yd2"); pipe([[660,215],[660,252]], "Tv1"); pipe([[660,252],[660,290]], "Tv2");
+  ballValve("IIIL", 110, 215); ballValve("IIIM", 450, 215); ballValve("IIIR", 860, 215);
+  tap("III-1", 185, 215); tap("III-2", 330, 215); tap("III-Y", 275, 252, -28, 4); tap("III-3", 610, 215); tap("III-4", 715, 215); tap("III-T", 660, 252, 32, 4);
+  // IV
+  label("IV", 22, 294); pipe([[50,290],[260,290]], "IV0"); pipe([[260,290],[315,290]], "IV1"); pipe([[315,290],[380,290]], "IV2"); pipe([[380,290],[600,290]], "IV3");
+  pipe([[600,290],[660,290]], "IV4"); pipe([[660,290],[715,290]], "IV5"); pipe([[715,290],[950,290]], "IV6");
+  ballValve("IVL", 110, 290); ballValve("IVM", 470, 290); ballValve("IVR", 860, 290);
+  tap("IV-1", 255, 290, 0, 24); tap("IV-2", 375, 290, 0, 24); tap("IV-3", 600, 290, 0, 24); tap("IV-4", 715, 290, 0, 24);
+  for (const k of ["IV-1","IV-2","IV-3","IV-4"]) TAPPOS[k].mk.setAttribute("y", -14);
+  // V
+  label("V", 28, 394); pipe([[50,390],[190,390]], "V0"); pipe([[190,390],[260,390],[260,345],[320,345]], "V1");
+  curve("M 320 345 L 360 345 Q 385 345 385 370 L 385 395 Q 385 420 410 420 L 450 420", "V2"); pipe([[450,420],[520,420],[595,345],[640,345]], "V3"); pipe([[640,345],[950,345]], "V4");
+  ballValve("V", 110, 390); tap("V-1", 185, 390); tap("V-2", 320, 345); tap("V-3", 450, 420, 0, 24); tap("V-4", 640, 345);
+  TAPPOS["V-3"].mk.setAttribute("y", -14);
+  // VI
+  label("VI", 26, 524); pipe([[50,520],[200,520]], "VI0"); pipe([[200,520],[380,520]], "VI1"); pipe([[380,520],[560,520]], "VI2"); pipe([[560,520],[760,520],[760,575]], "VI3");
+  ballValve("VI", 110, 520); tap("VI-1", 200, 520, 0, -14); tap("VI-2", 560, 520, 0, -14);
+  el("g", { id:"objg" }); el("g", { id:"rvg" });
+  tap("OBJ-1", 300, 470, 0, -14); tap("OBJ-2", 440, 470, 0, -14);
+  // vanne de sortie du collecteur
+  ballValve("OUT", 950, 470, true); label("sortie", 965, 474, 11, "#567");
+  el("path", { d:"M 745 585 L 760 610 L 775 585 Z", fill:"#2e86de" }); label("sortie VI", 700, 612, 11, "#567");
+  label("→", 600, 112, 20, "#2e86de"); label("Écoulement de gauche à droite dans les sections I à VI", 620, 112, 11, "#567");
+  drawValves(); drawObj(); }
+// objet de la section VI
+function drawObj(){ const g = $("objg"); g.innerHTML = ""; const o = B.obj;
+  document.querySelectorAll("#bench .tap").forEach(t => { const lab = t.querySelector("text").textContent; if (lab.startsWith("OBJ")) t.style.display = o && B.METER[o.type] ? "" : "none"; });
+  if (!o) { el("rect", { x:240, y:500, width:240, height:40, fill:"#fff", stroke:"#c0392b", "stroke-dasharray":"5 4" }, g); el("text", { x:360, y:525, "font-size":12, "text-anchor":"middle", fill:"#c0392b" }, g).textContent = "aucun objet monté"; return; }
+  const dir = o.rev ? -1 : 1, cx = 370;
+  el("rect", { x:240, y:506, width:260, height:28, rx:5, fill:"#e9f1f7", stroke:"#567" }, g);
+  if (o.type === "robinet") { el("path", { d:`M ${cx-30} 506 L ${cx+12*dir} 465`, stroke:"#555", "stroke-width":10 }, g); el("rect", { x:cx+12*dir-22, y:452, width:44, height:9, rx:4, fill:"#c0392b", transform:`rotate(${-30*dir} ${cx+12*dir} 456)` }, g); }
+  else if (o.type === "vanne") { el("rect", { x:cx-6, y:470, width:12, height:36, fill:"#555" }, g); el("rect", { x:cx-24, y:462, width:48, height:9, rx:4, fill:"#c0392b" }, g); }
+  else { const d = o.type === "buse" ? "M 330 506 Q 360 506 375 515 L 375 525 Q 360 534 330 534" : o.type === "diaph" ? "M 368 506 L 368 514 M 368 526 L 368 534" : "M 290 506 L 360 514 L 380 514 L 450 506 M 290 534 L 360 526 L 380 526 L 450 534";
+    el("path", { d, fill:"none", stroke:"#2c3e50", "stroke-width":3, transform: o.rev ? `scale(-1,1) translate(${-2*cx},0)` : "" }, g);
+    el("path", { d:"M 300 506 L 300 478 M 440 506 L 440 478", stroke:"#4a5866", "stroke-width":2 }, g); }
+  el("text", { x:cx, y:552, "font-size":11, "text-anchor":"middle", fill:"#2c3e50" }, g).textContent = OBJN[o.type] + (o.rev ? " (à l'envers)" : "");
+  const rv = $("rvg"); rv.innerHTML = ""; }
+const OBJN = { robinet:"robinet à siège incliné", vanne:"vanne à manchon", buse:"buse Ø 14", diaph:"diaphragme Ø 18,5", venturi:"tube de Venturi" };
+function drawRv(){ const rv = $("rvg"); rv.innerHTML = ""; const top = 492 - 4 * B.rv6; el("rect", { x:672, y:510, width:30, height:20, rx:4, fill:"#fff", stroke:"#567" }, rv); el("rect", { x:684, y:top, width:6, height:510 - top, fill:"#555" }, rv);
+  el("rect", { x:667, y:top - 6, width:40, height:8, rx:4, fill: B.rv6 > 0 ? "#1e8449" : "#c0392b" }, rv); el("text", { x:687, y:550, "font-size":11, "text-anchor":"middle", fill:"#2c3e50" }, rv).textContent = "vanne d'arrêt"; }
+
+// ===================== popup des prises =====================
+const pop = $("pop");
+function tapMenu(id, ev){ const r = SV.getBoundingClientRect(), pr = SV.parentElement.getBoundingClientRect();
+  pop.innerHTML = `<b>Prise ${id}</b>` + [["M1","A"],["M1","B"],["M2","A"],["M2","B"]].map(([m,s]) => `<button class="btn sec" data-m="${m}" data-s="${s}">Raccorder le flexible ${s === "A" ? "gauche (h₁)" : "droit (h₂)"} du manomètre ${m.slice(1)}</button>`).join("")
+    + `<button class="btn sec" data-x="1">Débrancher les flexibles de cette prise</button><button class="btn sec" data-c="1">Fermer</button>`;
+  pop.style.display = "block"; pop.style.left = Math.min(ev.clientX - pr.left + 8, pr.width - 280) + "px"; pop.style.top = (ev.clientY - pr.top + 8) + "px";
+  pop.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { MAN[b.dataset.m].connect(b.dataset.s, id); pop.style.display = "none"; });
+  pop.querySelector("[data-x]").onclick = () => { for (const m of Object.values(MAN)) { if (m.A === id) m.connect("A", null); if (m.B === id) m.connect("B", null); } pop.style.display = "none"; };
+  pop.querySelector("[data-c]").onclick = () => pop.style.display = "none"; }
+document.addEventListener("click", ev => { if (!pop.contains(ev.target) && !ev.target.closest(".tap")) pop.style.display = "none"; });
+function drawTapMarks(){ for (const id in TAPPOS) { const t = []; for (const [k,m] of Object.entries(MAN)) { if (m.A === id) t.push(k + "g"); if (m.B === id) t.push(k + "d"); } TAPPOS[id].mk.textContent = t.join(" "); } }
+
+// ===================== manomètres =====================
+const MAN = {};
+function Mano(key, col){
+  const M = { key, A:null, B:null, purge:true, crack:false, drain:true, bub:true, hA:0, hB:0, C:AATM*2*TT, purgeT:0, eA:0, eB:0, ov:false, spurt:false, low:false };
+  const box = $(key);
+  box.innerHTML = `<h2 style="color:${col}">Manomètre ${key.slice(1)} (double tube, 0–1000 mm)</h2>
+   <div class="kv"><span>Flexible gauche (h₁) :</span><select class="s" id="${key}a"></select><span>Flexible droit (h₂) :</span><select class="s" id="${key}b"></select></div>
+   <p style="margin:6px 0">Vanne de purge (haut) : <button class="btn sec" id="${key}p">Ouverte</button><button class="btn sec" id="${key}pc" title="Maintenir appuyé">Entrouvrir (maintenir)</button><br>
+   Vannes de vidange (bas) : <button class="btn sec" id="${key}d">Ouvertes</button></p>
+   <div class="mano"><figure><svg id="${key}s" width="150" height="320" viewBox="0 0 150 320"></svg><figcaption>Tubes de niveau</figcaption></figure>
+    <figure><svg id="${key}l1" width="100" height="320" viewBox="0 0 100 320"></svg><figcaption>Loupe gauche h₁</figcaption></figure>
+    <figure><svg id="${key}l2" width="100" height="320" viewBox="0 0 100 320"></svg><figcaption>Loupe droite h₂</figcaption></figure></div>
+   <div id="${key}m"></div>`;
+  const opts = `<option value="">non raccordé</option>` + B.TAPS.map(t => `<option>${t}</option>`).join("");
+  $(key+"a").innerHTML = opts; $(key+"b").innerHTML = opts;
+  $(key+"a").onchange = () => M.connect("A", $(key+"a").value || null); $(key+"b").onchange = () => M.connect("B", $(key+"b").value || null);
+  M.connect = (s, id) => { M[s] = id; $(key + (s === "A" ? "a" : "b")).value = id || ""; if (id) { M.bub = true; M["e"+s] = (Math.random() < 0.5 ? -1 : 1) * (0.03 + 0.08 * Math.random()); } drawTapMarks(); };
+  const btns = () => { $(key+"p").textContent = M.purge ? "Ouverte" : "Fermée"; $(key+"p").className = "btn " + (M.purge ? "sec" : "off");
+    $(key+"d").textContent = M.drain ? "Ouvertes" : "Fermées"; $(key+"d").className = "btn " + (M.drain ? "sec" : "off"); };
+  $(key+"p").onclick = () => { M.purge = !M.purge; btns(); }; $(key+"d").onclick = () => { M.drain = !M.drain; btns(); };
+  const pc = $(key+"pc"); pc.onpointerdown = () => M.crack = true; ["pointerup","pointerleave","pointercancel"].forEach(e => pc.addEventListener(e, () => M.crack = false));
+  btns();
+  // pression (m CE, relative, au niveau du zéro de l'échelle) vue par un flexible
+  const pg = id => { if (!id) return null; const p = B.piezo(id); return isNaN(p) ? null : p - B.zMano; };
+  M.step = dt => {
+    const pA = pg(M.A), pB = pg(M.B); M.ov = false; M.spurt = false; M.low = false;
+    const tauL = 0.35, k = 1 - Math.exp(-dt / tauL);
+    if (M.drain) {
+      // vidange ouverte : les tubes se vident, l'eau des prises sous pression chasse l'air des flexibles
+      M.hA += (0 - M.hA) * (1 - Math.exp(-dt / 0.6)); M.hB += (0 - M.hB) * (1 - Math.exp(-dt / 0.6));
+      const jetA = pA == null || pA > 0.25, jetB = pB == null || pB > 0.25;
+      if (M.A || M.B) { if (jetA && jetB && (pA != null || pB != null)) { M.purgeT += dt; if (M.purgeT > 2.5) M.bub = false; } else { M.purgeT = 0; if ((pA != null && pA < 0.05) || (pB != null && pB < 0.05)) M.bub = true; } }
+      if (M.purge) M.C = AATM * (2 * TT - M.hA - M.hB);
+      else M.C = Math.min(M.C, AATM * (2 * TT - M.hA - M.hB));
+      return; }
+    M.purgeT = 0;
+    if (pA == null || pB == null) return;                // flexible débranché : clapet fermé, niveaux figés
+    const eA = M.bub ? M.eA : 0, eB = M.bub ? M.eB : 0, PA = pA + eA, PB = pB + eB;
+    let tA, tB;
+    if (M.purge) { tA = PA; tB = PB; if (Math.max(tA, tB) > TT) M.spurt = true; tA = Math.min(tA, TT); tB = Math.min(tB, TT); M.C = AATM * (2 * TT - Math.max(0, tA) - Math.max(0, tB)); }
+    else { if (M.crack) { const hL = curHL(); if (hL > AATM) M.C *= Math.exp(-0.05 * dt); }
+      const b = 2 * TT - 2 * AATM - PA - PB, hL = (-b + Math.sqrt(b * b + 8 * M.C)) / 4; tA = AATM + PA - hL; tB = AATM + PB - hL;
+      if (Math.max(tA, tB) > TOP) { M.ov = true; M.C *= Math.exp(-0.02 * dt); const m = Math.max(tA, tB) - TOP; tA -= m * (tA > tB ? 1 : 0); tB -= m * (tB > tA ? 1 : 0); } }
+    if (Math.min(tA, tB) < 0) { M.low = true; M.bub = true; tA = Math.max(tA, 0); tB = Math.max(tB, 0); }
+    M.hA += (tA - M.hA) * k; M.hB += (tB - M.hB) * k; };
+  function curHL(){ return AATM + ((pg(M.A) || 0) + (pg(M.B) || 0)) / 2 - (M.hA + M.hB) / 2; }
+  // dessin
+  const Y = h => 300 - 280 * h / 1.0;
+  M.draw = t => { const turb = Math.min(1.5, B.flow() * 60000 / 25) * 0.0012 * (M.drain ? 0 : 1);
+    const dA = M.hA + turb * Math.sin(t * 2.6) + turb * 0.5 * Math.sin(t * 7.1), dB = M.hB + turb * Math.sin(t * 3.1 + 1) + turb * 0.5 * Math.sin(t * 6.3 + 2);
+    let s = `<rect x="32" y="8" width="16" height="296" rx="3" fill="#f4f8fb" stroke="#567"/><rect x="92" y="8" width="16" height="296" rx="3" fill="#f4f8fb" stroke="#567"/><path d="M 40 8 L 40 2 L 100 2 L 100 8" fill="none" stroke="#567" stroke-width="3"/>
+      <circle cx="70" cy="2" r="4" fill="${M.purge ? "#1e8449" : "#c0392b"}"/>`;
+    [[33,dA],[93,dB]].forEach(([x,h]) => { s += `<rect x="${x}" y="${Y(Math.max(0,h))}" width="14" height="${Math.max(0, 300 - Y(Math.max(0,h)))}" fill="rgba(80,160,220,.6)"/>`; });
+    for (let v = 0; v <= 1000; v += 50) s += `<line x1="52" x2="${v%100?60:68}" y1="${Y(v/1000)}" y2="${Y(v/1000)}" stroke="#345"/>` + (v % 200 ? "" : `<text x="114" y="${Y(v/1000)+4}" font-size="10">${v}</text>`);
+    if (M.bub && (M.A || M.B)) s += `<circle cx="40" cy="312" r="3" fill="#fff" stroke="#2980b9"/><circle cx="46" cy="316" r="2" fill="#fff" stroke="#2980b9"/><circle cx="100" cy="313" r="3" fill="#fff" stroke="#2980b9"/>`;
+    s += `<rect x="30" y="304" width="20" height="8" fill="${M.drain ? "#1e8449" : "#c0392b"}"/><rect x="90" y="304" width="20" height="8" fill="${M.drain ? "#1e8449" : "#c0392b"}"/>`;
+    $(key+"s").innerHTML = s; loupe(key+"l1", dA); loupe(key+"l2", dB);
+    const w = []; if (M.bub && (M.A || M.B)) w.push("Bulles d'air dans les flexibles : purgez avant de mesurer.");
+    if (M.spurt) w.push("L'eau jaillit par la vanne de purge ouverte !"); if (M.ov) w.push("L'eau déborde d'un tube dans l'autre par la liaison supérieure : réduisez le débit, puis refaites le zéro si besoin.");
+    if (M.low) w.push("Une colonne descend sous l'échelle : de l'air entre dans le flexible.");
+    if (!M.drain && (!M.A || !M.B) && (M.A || M.B)) w.push("Un seul flexible raccordé.");
+    const txt = w.join(" "); if (txt !== M.lastW) { msg(key+"m", txt, w.length ? "warn" : ""); M.lastW = txt; } };
+  function loupe(id, h){ const k = 5.0, y = v => 160 - (v - h * 1000) * k, c = Math.round(h * 1000);
+    let s = `<rect x="22" y="0" width="22" height="320" fill="#f4f8fb" stroke="#567"/>`;
+    if (h > -0.02) { const yy = Math.max(0, y(h*1000)); s += `<rect x="23" y="${yy}" width="20" height="${320 - yy}" fill="rgba(80,160,220,.55)"/><path d="M 23 ${y(h*1000)} Q 33 ${y(h*1000)+5} 43 ${y(h*1000)}" fill="none" stroke="#1a5276" stroke-width="2"/>`; }
+    for (let v = c - 34; v <= c + 34; v++) { if (v < 0 || v > 1000) continue; const yy = y(v), L = v % 10 === 0 ? 20 : v % 5 === 0 ? 14 : 8;
+      s += `<line x1="44" x2="${44+L}" y1="${yy}" y2="${yy}" stroke="#223" stroke-width="${v%10?0.8:1.4}"/>` + (v % 10 === 0 ? `<text x="68" y="${yy+4}" font-size="12">${v}</text>` : ""); }
+    $(id).innerHTML = s; }
+  MAN[key] = M; return M; }
+
+// ===================== HM 150 : pompe, robinet, réservoir, chrono =====================
+$("pump").onclick = () => { B.pump = !B.pump; $("pump").textContent = B.pump ? "En marche" : "Arrêtée"; $("pump").className = "btn " + (B.pump ? "on" : "off"); dirty = true; };
+$("theta").oninput = () => { B.theta = +$("theta").value; $("thv").textContent = B.theta === 0 ? "fermé" : B.theta >= 90 ? "grand ouvert" : B.theta + "°"; dirty = true; };
+document.querySelectorAll("[data-v7]").forEach(b => b.onclick = () => { B.v7 = Math.max(0, Math.min(8, Math.round((B.v7 + +b.dataset.v7) * 100) / 100)); $("v7v").innerHTML = fr(B.v7, 2).replace(/,00$/, "") + `<small>tour${B.v7 > 1 ? "s" : ""}</small>`; dirty = true; });
+const RMAX = 2500;
+function drawRota(t){ const q = B.flow() > 0 ? B.rotaRead() + 6 * Math.sin(t * 5.3) + 4 * Math.sin(t * 11.7) : 0, qq = Math.max(0, Math.min(RMAX + 60, q)), y = v => 282 - 262 * v / RMAX;
+  let s = `<path d="M 38 14 L 62 14 L 57 284 L 43 284 Z" fill="#eef6fb" stroke="#567"/>`;
+  for (let v = 0; v <= RMAX; v += 50) s += `<line x1="64" x2="${v % 250 ? 70 : 76}" y1="${y(v)}" y2="${y(v)}" stroke="#345"/>` + (v % 500 ? "" : `<text x="79" y="${y(v)+4}" font-size="10">${v}</text>`);
+  const yf = y(qq); s += `<path d="M 42 ${yf} L 58 ${yf} L 55 ${yf+10} L 45 ${yf+10} Z" fill="#c0392b"/><text x="2" y="12" font-size="10">L/h</text>`;
+  $("rota").innerHTML = s;
+  const k = 1.6, yl = v => 150 - (v - qq) * k; let l = `<path d="M 18 0 L 44 0 L 44 300 L 18 300 Z" fill="#eef6fb" stroke="#567"/><path d="M 20 150 L 42 150 L 39 166 L 23 166 Z" fill="#c0392b"/>`;
+  for (let v = Math.ceil((qq - 95) / 10) * 10; v <= qq + 95; v += 10) { if (v < 0 || v > RMAX) continue; const yy = yl(v), big = v % 50 === 0;
+    l += `<line x1="44" x2="${44 + (big ? 18 : 9)}" y1="${yy}" y2="${yy}" stroke="#223" stroke-width="${big ? 1.4 : 0.8}"/>` + (big ? `<text x="65" y="${yy+4}" font-size="11">${v}</text>` : ""); }
+  $("rotal").innerHTML = l + `<text x="2" y="296" font-size="9" fill="#567">haut du flotteur</text>`; }
+$("bonde").onclick = () => { ST.bonde = !ST.bonde; $("bonde").textContent = ST.bonde ? "Ouverte" : "Fermée"; $("bonde").className = "btn " + (ST.bonde ? "sec" : "off"); };
+$("chs").onclick = () => { ST.chrRun = !ST.chrRun; $("chs").textContent = ST.chrRun ? "■ Arrêt" : "▶ Départ"; };
+$("chz").onclick = () => { if (!ST.chrRun) ST.chr = 0; };
+$("speed").onchange = () => SPEED = +$("speed").value;
+function drawTank(){ const y = v => 285 - 265 * v / 40;
+  let s = `<rect x="20" y="15" width="70" height="272" fill="#eef4f8" stroke="#567"/><rect x="21" y="${y(ST.V)}" width="68" height="${285 - y(ST.V)}" fill="rgba(80,160,220,.45)"/>
+    <rect x="98" y="15" width="12" height="272" fill="#f4f8fb" stroke="#567"/><rect x="99" y="${y(ST.V)}" width="10" height="${285 - y(ST.V)}" fill="rgba(80,160,220,.7)"/>`;
+  for (let v = 0; v <= 40; v++) s += `<line x1="110" x2="${v % 5 ? 116 : 122}" y1="${y(v)}" y2="${y(v)}" stroke="#345"/>` + (v % 5 ? "" : `<text x="125" y="${y(v)+4}" font-size="10">${v}</text>`);
+  s += `<rect x="45" y="287" width="20" height="10" fill="${ST.bonde ? "#1e8449" : "#c0392b"}"/>`;
+  if (B.flowTank() > 1e-6) s += `<path d="M 40 4 L 40 ${y(ST.V)}" stroke="#2e86de" stroke-width="${2 + 4 * Math.min(1, B.flowTank() * 60000 / 40)}" opacity=".7"/>`;
+  $("tank").innerHTML = s;
+  const k = 9, c = ST.V, yl = v => 150 - (v - c) * k * 8; let l = `<rect x="18" y="0" width="22" height="300" fill="#f4f8fb" stroke="#567"/>`;
+  const yy = Math.max(0, Math.min(300, yl(ST.V))); l += `<rect x="19" y="${yy}" width="20" height="${300 - yy}" fill="rgba(80,160,220,.6)"/>`;
+  for (let v = Math.floor((c - 2.2) * 10) / 10; v <= c + 2.2; v = Math.round((v + 0.1) * 10) / 10) { if (v < 0 || v > 40) continue; const yv = yl(v), int = Math.abs(v - Math.round(v)) < 1e-6, half = Math.abs(v * 2 - Math.round(v * 2)) < 1e-6;
+    l += `<line x1="40" x2="${40 + (int ? 20 : half ? 13 : 7)}" y1="${yv}" y2="${yv}" stroke="#223" stroke-width="${int ? 1.4 : 0.8}"/>` + (int ? `<text x="64" y="${yv+4}" font-size="12">${v} L</text>` : ""); }
+  $("tankl").innerHTML = l; }
+
+// ===================== section VI =====================
+$("mount").onclick = () => { if (B.obj) { msg("mvi","Démontez d'abord l'objet en place.","ko"); return; }
+  B.obj = { type: $("objsel").value, rev: $("objdir").value === "1", turns: 0 }; $("objn").textContent = OBJN[B.obj.type] + (B.obj.rev ? " (monté à l'envers)" : "");
+  $("hw").classList.toggle("hide", !(B.obj.type === "robinet" || B.obj.type === "vanne")); hwDraw(); drawObj(); dirty = true;
+  msg("mvi", "Objet monté : bagues d'étanchéité dans leur rainure, écrous-raccords serrés à la main." + (B.obj.type === "robinet" || B.obj.type === "vanne" ? " Il est livré fermé (0 tour)." : ""), "ok"); };
+$("unmount").onclick = () => { if (!B.obj) return; if (B.pump && B.bv.VI) { msg("mvi","La section VI est sous pression : fermez son robinet à boisseau (ou arrêtez la pompe) avant de démonter !","ko"); return; }
+  B.obj = null; $("objn").textContent = "aucun"; $("hw").classList.add("hide"); drawObj(); dirty = true; msg("mvi","Objet démonté.","info"); };
+document.querySelectorAll("[data-hw]").forEach(b => b.onclick = () => { if (!B.obj) return; const mx = B.obj.type === "vanne" ? 3.5 : 10; B.obj.turns = Math.max(0, Math.min(mx, Math.round((B.obj.turns + +b.dataset.hw) * 4) / 4)); hwDraw(); dirty = true; });
+document.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => { B.rv6 = Math.max(0, Math.min(6, Math.round((B.rv6 + +b.dataset.rv) * 4) / 4)); $("rvv").innerHTML = trs(B.rv6); drawRv(); dirty = true; });
+const trs = x => { const w = Math.floor(x), f = x - w, q = { 0:"", 0.25:"¼", 0.5:"½", 0.75:"¾" }[f]; return (w || !q ? w : "") + (w && q ? " " : "") + q + `<small>tour${x > 1 ? "s" : ""}</small>`; };
+function hwDraw(){ if (!B.obj) return; const mx = B.obj.type === "vanne" ? 3.5 : 10; $("hwv").innerHTML = trs(B.obj.turns); if (B.obj.turns >= mx) $("hwv").innerHTML += "<small> (butée)</small>"; }
+
+// ===================== boucle =====================
+function colorFlows(){ const r = B.res; if (!r) return; for (const s of SEG) { const q = Math.abs(r.Q[s.edge] || 0) * 60000;
+  s.fl.setAttribute("opacity", q > 0.3 ? Math.min(0.9, 0.25 + q / 40) : 0); s.fl.style.animationDuration = q > 0.3 ? Math.max(0.25, 6 / q) + "s" : "0s";
+  s.fl.style.animationDirection = (r.Q[s.edge] || 0) < 0 ? "reverse" : "normal"; } }
+let last = performance.now();
+function frame(now){ const dtr = Math.min(0.1, (now - last) / 1000); last = now; const dt = dtr * SPEED; simT += dt;
+  if (dirty) { B.solve(); colorFlows(); dirty = false;
+    if (!B.obj && B.bv.VI && B.pump && B.theta > 0) msg("mvi","Section VI ouverte sans objet : l'eau gicle de la section de mesure mobile ! Fermez son robinet à boisseau.","ko"); }
+  const Qt = B.flowTank() * 60000;                          // L/min
+  if (ST.bonde) ST.V = Math.max(0, ST.V - 90 * dt / 60); else ST.V = ST.V + Qt * dt / 60;
+  if (ST.V > 40) { ST.V = 40; msg("mhm","Le réservoir de mesure déborde dans le réservoir inférieur : ouvrez la bonde.","warn"); } else if ($("mhm").textContent.startsWith("Le réservoir")) msg("mhm","","");
+  if (ST.chrRun) ST.chr += dt; $("chr").innerHTML = fr(ST.chr, 2) + "<small>s</small>";
+  for (const m of Object.values(MAN)) { const n = Math.max(1, Math.ceil(dt / 0.02)); for (let i = 0; i < n; i++) m.step(dt / n); m.draw(simT); }
+  drawTank(); drawRota(simT); requestAnimationFrame(frame); }
+
+function resetBench(){ for (const k in B.bv) B.bv[k] = ["IIIM","IIIR","IVM","IVR","OUT"].includes(k); B.pump = false; B.theta = 0; B.rv6 = 0; B.obj = null; B.v7 = 0; $("v7v").innerHTML = "0<small>tour</small>";
+  $("theta").value = 0; $("thv").textContent = "fermé"; $("pump").textContent = "Arrêtée"; $("pump").className = "btn off"; ST.V = 0; ST.bonde = true; $("bonde").textContent = "Ouverte"; $("bonde").className = "btn sec";
+  ST.chr = 0; ST.chrRun = false; $("chs").textContent = "▶ Départ"; $("objn").textContent = "aucun"; $("hw").classList.add("hide"); $("rvv").innerHTML = trs(0);
+  for (const m of Object.values(MAN)) { m.connect("A", null); m.connect("B", null); m.purge = true; m.drain = true; m.bub = true; m.hA = 0; m.hB = 0; m.C = AATM * 2 * TT; $(m.key+"p").click(); $(m.key+"p").click(); $(m.key+"d").click(); $(m.key+"d").click(); }
+  build(); drawRv(); B.res = null; dirty = true; msg("mvi","",""); }
+$("reset").onclick = () => { initT(); resetBench(); };
+Mano("M1", "#2980b9"); Mano("M2", "#d35400");
+resetBench(); requestAnimationFrame(frame);
+window.SIM = { B, MAN, ST };
+</script>
+<script>
+// ===================== lien avec la page de choix des TP (tp.html) =====================
+(() => {
+  const P = new URLSearchParams(location.search);
+  if (P.has("portail")) { const sp = document.querySelector("header .sp") || document.querySelector("header");
+    const a = document.createElement("a"); a.href = "../tp.html"; a.textContent = "← Choix du TP"; a.style.cssText = "color:#fff;font-weight:600;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:7px;padding:3px 10px;margin-right:6px";
+    sp.insertBefore(a, sp.firstChild); }
+  if (P.has("vr")) { const go = document.getElementById("v3vr"), on = document.getElementById("v3on");
+    const ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;z-index:50;background:rgba(15,22,30,.78);display:flex;align-items:center;justify-content:center;padding:20px";
+    ov.innerHTML = go ? `<div style="background:#fff;border-radius:16px;padding:26px 28px;max-width:460px;text-align:center;font-family:system-ui,sans-serif">
+      <div style="font-size:22px;font-weight:700;margin-bottom:8px">Réalité virtuelle</div><p style="margin:0 0 18px;color:#39424b">Le banc va s'afficher autour de vous, à taille réelle. Les réglages restent accessibles sur la page en sortant du mode immersif.</p>
+      <button id="ovGo" style="font:600 18px system-ui;min-height:52px;padding:0 26px;border-radius:26px;border:0;background:#1f2d3a;color:#fff;cursor:pointer">Entrer en réalité virtuelle</button>
+      <p><button id="ovNo" style="font:500 15px system-ui;background:none;border:0;color:#2980b9;cursor:pointer;margin-top:6px">Rester à l'écran</button></p><p id="ovMsg" style="font-size:13px;color:#c0392b;margin:0"></p></div>`
+      : `<div style="background:#fff;border-radius:16px;padding:26px 28px;max-width:460px;text-align:center;font-family:system-ui,sans-serif"><div style="font-size:20px;font-weight:700;margin-bottom:8px">Pas de mode immersif pour ce banc</div><p style="color:#39424b">Cette paillasse s'utilise à l'écran (navigateur du casque ou ordinateur).</p><button id="ovNo" style="font:600 16px system-ui;min-height:46px;padding:0 22px;border-radius:23px;border:0;background:#1f2d3a;color:#fff;cursor:pointer">Continuer</button></div>`;
+    document.body.appendChild(ov);
+    document.getElementById("ovNo").onclick = () => ov.remove();
+    if (go) { if (on && document.getElementById("v3box").classList.contains("hide")) on.click();
+      document.getElementById("ovGo").onclick = () => { if (!navigator.xr) { document.getElementById("ovMsg").textContent = "Ce navigateur ne propose pas la réalité virtuelle : ouvrez cette page dans le navigateur du casque."; return; } go.click(); ov.remove(); }; } }
+})();
+
+</script>
+</body>
+</html>
