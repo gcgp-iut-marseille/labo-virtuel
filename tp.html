@@ -57,14 +57,14 @@ footer{color:var(--mut);font-size:13px}
 </header>
 <main>
  <section class="band" style="padding-top:12px">
-  <h2>Labos en réalité virtuelle</h2>
-  <p class="sec-sous">Des salles de TP en 3D pensées pour le casque : on manipule le matériel en le pinçant (Vision Pro) ou à la gâchette (Quest).</p>
-  <div class="cartes" id="cVR"></div>
+  <h2>TP de chimie</h2>
+  <p class="sec-sous">Salles de chimie en 3D : on manipule la verrerie à la souris ou au doigt, ou dans le casque en pinçant (Vision Pro) ou à la gâchette (Quest).</p>
+  <div class="cartes" id="cCh"></div>
  </section>
  <section class="band" style="padding-top:8px">
-  <h2>Paillasses virtuelles des bancs de procédés</h2>
+  <h2>TP Procédés</h2>
   <p class="sec-sous">Les bancs GUNT reproduits fidèlement : toutes les commandes, les instruments à lire et les mesures à relever. Vue 3D avec écoulement visible, et réalité virtuelle pour les bancs qui la proposent.</p>
-  <div class="cartes" id="cPa"></div>
+  <div class="cartes" id="cPr"></div>
  </section>
 </main>
 <footer class="band">IUT d'Aix-Marseille · département Génie chimique, génie des procédés</footer>
@@ -78,20 +78,24 @@ const SVG = {
  hm150: `<svg viewBox="0 0 300 150" aria-hidden="true"><rect x="30" y="110" width="240" height="30" rx="4" fill="#3b6fb6"/><g stroke-width="6" stroke-linecap="round" fill="none"><path d="M50 30h200" stroke="#9ea4a8"/><path d="M50 52h200" stroke="#b87333"/><path d="M50 74h90q10 0 10 10v8h100" stroke="#c98a4b"/></g><g fill="#dfeaf2" stroke="#7d8a96"><rect x="60" y="88" width="6" height="20"/><rect x="72" y="88" width="6" height="20"/></g><rect x="236" y="20" width="14" height="80" rx="3" fill="#eef6fb" stroke="#7d8a96"/><rect x="238" y="60" width="10" height="6" fill="#c0392b"/></svg>`,
  et351c: `<svg viewBox="0 0 300 150" aria-hidden="true"><rect x="20" y="16" width="260" height="120" rx="8" fill="#e4e7ea"/><g stroke-width="6" fill="none" stroke-linecap="round"><path d="M70 40h160v40" stroke="#d63c3c"/><path d="M70 40v60h60" stroke="#2f7fd1"/></g><circle cx="150" cy="100" r="16" fill="#fff" stroke="#2c3e50" stroke-width="3"/><rect x="215" y="80" width="30" height="44" rx="5" fill="#f6f1e7" stroke="#2c3e50"/><rect x="45" y="58" width="30" height="50" rx="5" fill="#eef4fb" stroke="#2c3e50"/><g fill="#1a0707"><rect x="96" y="20" width="40" height="14" rx="2"/><rect x="164" y="20" width="40" height="14" rx="2"/></g></svg>`
 };
-const VR = [
- { id:"dosage", t:"Dosage acide-base", d:"Burette, pH-mètre et phénolphtaléine : HCl ou acide éthanoïque dosé par la soude, pH calculé à chaque goutte.", href:"index.html#dosage" },
- { id:"hm122", t:"Pertes de charge · HM 122 (salle VR)", d:"Le banc de pertes de charge dans une salle de TP en 3D : robinets, prises de pression, tableau de manomètres.", href:"index.html#hm122" } ];
-const PA = [
- { id:"hm122", t:"Pertes de charge · HM 122", d:"Six portions, organes de tuyauterie, chambres de mesure, tubes manométriques, manomètre à tube-ressort et indicateur électronique.", f:"paillasses/HM122.html", vr:true },
+const CH = [
+ { id:"dosage", t:"Dosage acide-base", d:"Burette, pH-mètre et phénolphtaléine : HCl ou acide éthanoïque dosé par la soude, pH calculé à chaque goutte.", salle:"index.html#dosage" } ];
+const PR = [
+ { id:"hm122", t:"Pertes de charge · HM 122", d:"Six portions, organes de tuyauterie, chambres de mesure, tubes manométriques, manomètre à tube-ressort et indicateur électronique.", f:"paillasses/HM122.html", vr:true, salle:"index.html#hm122" },
  { id:"hm332", t:"Pompes centrifuges · HM 332", d:"Deux pompes à vitesse variable, montage série ou parallèle, panneau tactile, mesures de pression, de débit et de puissance.", f:"paillasses/HM332.html", vr:true },
  { id:"hm380", t:"Cavitation · HM 380", d:"Pompe à corps transparent, étranglement de l'aspiration, température de l'eau : NPSH, bruit et bulles de cavitation.", f:"paillasses/HM380.html", vr:true },
  { id:"hm150", t:"Pertes de charge · HM 150.11", d:"Banc de pertes de charge sur module de base : conduites, coudes, raccords et débitmètre réglable.", f:"paillasses/HM150_11.html", vr:false },
  { id:"et351c", t:"Circuit frigorifique · ET 351C", d:"Compresseur à vitesse variable, condenseur à eau, évaporateur chauffé : cycle au R513A et diagramme log p,h.", f:"paillasses/ET351C.html", vr:false } ];
 const tag = (t, v) => `<span class="tag${v ? " v" : ""}">${t}</span>`;
-document.getElementById("cVR").innerHTML = VR.map(x => `<article class="carte">${SVG[x.id]}<div class="corps"><b>${x.t}</b><span>${x.d}</span><div class="tags">${tag("3D")}${tag("VR immersive", 1)}</div>
-  <div class="act"><a class="bt" href="${x.href}">Ouvrir le labo</a></div><span style="font-size:13px">Dans le casque : bouton « Entrer dans le labo (VR) » en haut de la page.</span></div></article>`).join("");
-document.getElementById("cPa").innerHTML = PA.map(x => `<article class="carte">${SVG[x.id]}<div class="corps"><b>${x.t}</b><span>${x.d}</span><div class="tags">${tag("Paillasse 2D")}${x.vr ? tag("Vue 3D") + tag("VR immersive", 1) : ""}</div>
-  <div class="act"><a class="bt sec" href="${x.f}?portail">À l'écran</a>${x.vr ? `<a class="bt vrb" href="${x.f}?portail&vr">En VR immersive</a>` : ""}</div></div></article>`).join("");
+const carte = x => {
+  const tags = (x.f ? tag("Paillasse 2D") : "") + (x.vr || x.salle ? tag("3D") : "") + (x.vr ? tag("VR immersive", 1) : "") + (x.salle ? tag("Salle VR", 1) : "");
+  let act = "";
+  if (x.f) act += `<a class="bt sec" href="${x.f}?portail">${x.salle ? "Paillasse à l'écran" : "À l'écran"}</a>` + (x.vr ? `<a class="bt vrb" href="${x.f}?portail&vr">${x.salle ? "Paillasse en VR" : "En VR immersive"}</a>` : "");
+  if (x.salle) act += `<a class="bt" href="${x.salle}">${x.f ? "Salle de TP en 3D" : "Ouvrir le labo"}</a>`;
+  const note = x.salle ? `<span style="font-size:13px">Salle de TP : dans le casque, touchez « Entrer dans le labo (VR) » en haut de la page.</span>` : "";
+  return `<article class="carte">${SVG[x.id]}<div class="corps"><b>${x.t}</b><span>${x.d}</span><div class="tags">${tags}</div><div class="act">${act}</div>${note}</div></article>`; };
+document.getElementById("cCh").innerHTML = CH.map(carte).join("");
+document.getElementById("cPr").innerHTML = PR.map(carte).join("");
 // détection du casque
 const etat = document.getElementById("etat"), txt = document.getElementById("vrTxt");
 const set = (ok, t, p) => { etat.textContent = t; etat.classList.toggle("ok", ok); if (p) txt.textContent = p; };
